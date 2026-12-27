@@ -5,14 +5,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from app.api import auth, users
+from app.api import auth, learning, users
 from app.api.health import router
 from app.core.config import settings
 
 logging.basicConfig(level=settings.log_level)
 logger = logging.getLogger("bearlingo")
 app = FastAPI(title="BEARLINGO API")
-for r in (router, auth.router, users.router):
+for r in (router, auth.router, users.router, learning.router):
     app.include_router(r, prefix="/api/v1")
 
 
