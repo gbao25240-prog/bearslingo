@@ -1,4 +1,4 @@
-const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api/v1'
+const BASE = import.meta.env.VITE_API_URL ?? '/api/v1'
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message) } }
 export async function api<T = { message: string }>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const r = await fetch(BASE + path, { method, credentials: 'include', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
