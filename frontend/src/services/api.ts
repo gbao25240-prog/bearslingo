@@ -1,6 +1,10 @@
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api/v1'
-export async function getHealth(): Promise<{ status: string }> {
-  const r = await fetch(`${BASE}/health`)
-  if (!r.ok) throw new Error(`HTTP ${r.status}`)
-  return r.json()
+export class ApiError extends Error { constructor(public status: number, message: string) { super(message) } }
+export async function api<T = { message: string }>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const r = await fetch(BASE + path, { method, credentials: 'include', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
+    .catch(() => { throw new ApiError(0, 'Không kết nối được máy chủ.') })
+  const data = await r.json().catch(() => ({}))
+  if (!r.ok) throw new ApiError(r.status, typeof data.detail === 'string' ? data.detail : 'Dữ liệu không hợp lệ. Hãy kiểm tra lại.')
+  return data as T
 }
+export const getHealth = () => api<{ status: string }>('/health')

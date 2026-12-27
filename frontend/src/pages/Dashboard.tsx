@@ -10,5 +10,5 @@ export default function Dashboard() {
     {api ? <p role="status">{api}</p> : <Loading/>}
     <EmptyState title="Chưa có bài học" hint="Hệ thống bài học thuộc giai đoạn sau."/>
     <Button variant="ghost" onClick={() => setOpen(true)}>Xem lộ trình</Button>
-    <Modal open={open} title="Lộ trình" onClose={() => setOpen(false)}>Tiếp theo: tài khoản và cơ sở dữ liệu.</Modal></div>
+    <Modal open={open} title="Lộ trình" onClose={() => setOpen(false)}>Tiếp theo: ngôn ngữ và thang trình độ.</Modal></div>
 }
