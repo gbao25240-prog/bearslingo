@@ -128,7 +128,7 @@ export default function Skills() {
     <select aria-label="Ngôn ngữ" className="min-h-11 rounded-xl border border-line bg-surface px-3" value={lang} onChange={e => setLang(e.target.value)}>{mine.map(m => <option key={m.language} value={m.language}>{m.language.toUpperCase()} · {m.level}</option>)}</select>
     <div className="flex flex-wrap gap-2">{TABS.map(t => <Button key={t} variant={t === tab ? 'primary' : 'ghost'} onClick={() => setTab(t)}>{t}</Button>)}</div>
     {failed}
-    {!data ? !error && <Loading/> : !s ? <EmptyState title="Chưa có bài" hint="Hiện có Anh A1, Nhật N5, Trung HSK 1 (HSK 2.0)."/> : <div key={lang} className="grid gap-4">
+    {!data ? !error && <Loading/> : !s ? <EmptyState title="Chưa có bài" hint="Hiện có Anh A1–B1, Nhật N5–N4, Trung HSK 1–2 (HSK 2.0)."/> : <div key={lang} className="grid gap-4">
       {tab === 'Nghe' && s.listening.map(x => <Card key={x.id}><h2 className="mb-3 text-xl">{x.title}</h2><Player lines={x.lines} lang={lang}/><Questions x={x} path={`/skills/${lang}/listening/${x.id}`} done={nothing}/></Card>)}
       {tab === 'Nói' && s.listening.map(x => <Card key={x.id}><Recorder x={x} lang={lang} done={nothing}/></Card>)}
       {tab === 'Đọc' && s.reading.map(x => <Card key={x.id}><h2 className="mb-3 text-xl">{x.title}</h2>

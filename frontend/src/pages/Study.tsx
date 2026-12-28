@@ -74,7 +74,7 @@ export default function Study() {
     <select aria-label="Ngôn ngữ" className={FIELD} value={lang} onChange={e => setLang(e.target.value)}>{mine.map(m => <option key={m.language} value={m.language}>{m.language.toUpperCase()} · {m.level}</option>)}</select>
     <div className="flex flex-wrap gap-2">{TABS.map(t => <Button key={t} variant={t === tab ? 'primary' : 'ghost'} onClick={() => setTab(t)}>{t}</Button>)}</div>
     {retry}
-    {!data ? !error && <Loading/> : tab !== 'Tiến độ' && !data.grammar ? <EmptyState title="Chưa có nội dung" hint="Hiện có bài cho Anh A1, Nhật N5 và Trung HSK 1 (HSK 2.0)."/> : <>
+    {!data ? !error && <Loading/> : tab !== 'Tiến độ' && !data.grammar ? <EmptyState title="Chưa có nội dung" hint="Hiện có bài cho Anh A1–B1, Nhật N5–N4 và Trung HSK 1–2 (HSK 2.0)."/> : <>
       {tab === 'Thẻ học' && (card ? <Card><button className="min-h-32 w-full text-4xl" onClick={() => setFlipped(f => !f)}>{card.word}</button>
         {flipped ? <><Back w={card}/><div className="mt-4 grid grid-cols-4 gap-2">{RATINGS.map(([r, label]) => <Button key={r} variant="ghost" disabled={busy} onClick={() => act(`/study/words/${encodeURIComponent(card.id)}/review`, 'POST', { rating: r })}>{label}</Button>)}</div></>
           : <p className="text-center text-muted">Bấm vào từ để lật thẻ</p>}</Card> : <EmptyState title="Đã ôn xong" hint="Chưa có từ nào đến hạn."/>)}

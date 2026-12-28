@@ -83,9 +83,13 @@ def login(data: Login, request: Request, response: Response, db: Session = Depen
     ratelimit.hits.pop(key, None)
     if not user.email_verified:
         raise HTTPException(403, "Bạn chưa xác thực email.")
+    if not user.is_active:
+        raise HTTPException(403, "Tài khoản của bạn đã bị khóa.")
     raw, age = new_token(), timedelta(days=settings.session_days)
-    db.execute(delete(LoginSession).where(LoginSession.user_id == user.id, LoginSession.expires_at <= now()))
-    db.add(LoginSession(token_hash=digest(raw), user_id=user.id, expires_at=now() + age))
+    moment = now()
+    user.last_active_at = moment
+    db.execute(delete(LoginSession).where(LoginSession.user_id == user.id, LoginSession.expires_at <= moment))
+    db.add(LoginSession(token_hash=digest(raw), user_id=user.id, expires_at=moment + age))
     db.commit()
     response.set_cookie("session", raw, max_age=int(age.total_seconds()), httponly=True, secure=settings.cookie_secure, samesite="lax")
     return user

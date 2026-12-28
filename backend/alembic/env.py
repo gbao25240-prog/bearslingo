@@ -20,7 +20,7 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 from app.core.config import settings
 from app.db.base import Base
-from app.models import analytics, learning, placement, skill, study, user  # noqa: F401
+from app.models import admin_cms, ai_tutor, analytics, gamification, learning, notifications, placement, skill, study, user  # noqa: F401
 
 config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 target_metadata = Base.metadata

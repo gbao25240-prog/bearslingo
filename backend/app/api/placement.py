@@ -11,6 +11,7 @@ from app.db.session import get_db
 from app.models.placement import PlacementAttempt as Attempt
 from app.models.user import User, now
 from app.schemas.user import Strict
+from app.services.gamification import record_learning_event
 from app.services.placement import BANKS, PER_SKILL, SKILLS, estimate, next_question
 
 router = APIRouter(prefix="/placement", dependencies=[Depends(current_user)])
@@ -82,5 +83,13 @@ def answer(attempt_id: int, data: Choice, user: User = Depends(current_user), db
     row.answers = [*row.answers, {"q": row.current, "choice": data.choice, "ok": data.choice == options[0]}]
     row.current = next_question(bank, row.answers)
     row.finished_at = None if row.current else now()
+    if row.finished_at is not None:
+        record_learning_event(
+            db,
+            user_id=user.id,
+            source="placement",
+            event_ref=str(row.id),
+            description=f"Hoàn thành bài kiểm tra xếp lớp ({row.language.upper()})",
+        )
     db.commit()
     return view(row)

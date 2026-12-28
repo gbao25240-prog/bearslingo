@@ -10,6 +10,8 @@ from app.models.learning import LessonProgress, UserLanguage
 from app.models.user import User, now
 from app.schemas.user import Strict
 from app.services.catalog import LANGUAGES, LESSONS, TOPICS, UNITS, lesson_keys
+from app.services.gamification import record_learning_event
+from app.services.notifications import notify_lesson_completed
 
 router = APIRouter(dependencies=[Depends(current_user)])
 
@@ -78,6 +80,31 @@ def complete(language: str, data: Done, user: User = Depends(current_user), db: 
         raise HTTPException(404, "Bài học không thuộc lộ trình hiện tại.")
     if any(k not in done for k in keys[:keys.index(data.lesson_key)]):
         raise HTTPException(409, "Hãy hoàn thành các bài trước.")
-    db.execute(insert(LessonProgress).values(user_id=user.id, lesson_key=data.lesson_key).on_conflict_do_nothing())
+    inserted = db.execute(
+        insert(LessonProgress)
+        .values(user_id=user.id, lesson_key=data.lesson_key)
+        .on_conflict_do_nothing()
+        .returning(LessonProgress.lesson_key)
+    ).scalar_one_or_none()
+    if inserted is not None:
+        topic_id, unit_id, kind = data.lesson_key.split("|")[3:]
+        lesson_title = f"{TOPICS[topic_id]} · {UNITS[unit_id]} · {LESSONS[kind]}"
+        notify_lesson_completed(
+            db,
+            user_id=user.id,
+            language=language,
+            level=row.level,
+            lesson_key=data.lesson_key,
+            lesson_title=lesson_title,
+            completed_count=len(done) + 1,
+            total_count=len(keys),
+        )
+        record_learning_event(
+            db,
+            user_id=user.id,
+            source="lesson",
+            event_ref=data.lesson_key,
+            description=f"Hoàn thành bài học: {lesson_title}",
+        )
     db.commit()
     return {"message": "Đã hoàn thành bài."}

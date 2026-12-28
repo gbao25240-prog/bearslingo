@@ -10,7 +10,10 @@ from app.models.user import now
 
 class PlacementAttempt(Base):
     __tablename__ = "placement_attempts"
-    __table_args__ = (Index("uq_open_placement", "user_id", "language", unique=True, postgresql_where=text("finished_at IS NULL")),)
+    __table_args__ = (
+        Index("uq_open_placement", "user_id", "language", unique=True, postgresql_where=text("finished_at IS NULL")),
+        Index("ix_placement_attempts_user_lang_finished", "user_id", "language", "finished_at"),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     language: Mapped[str] = mapped_column(String(8))

@@ -56,4 +56,6 @@ class UserOut(BaseModel):
     display_name: str
     avatar_url: str | None
     email_verified: bool
+    role: str = "user"
+    is_active: bool = True
     created_at: datetime

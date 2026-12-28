@@ -15,6 +15,8 @@ from app.models.study import Activity, WordState
 from app.models.user import User, now
 from app.schemas.user import Strict
 from app.services.content import COURSES, WORDS
+from app.services.gamification import record_learning_event
+from app.services.notifications import notify_practice_completed
 
 router = APIRouter(prefix="/study")
 DAYS = [0, 1, 3, 7, 14, 30]
@@ -102,6 +104,13 @@ def review(word_id: str, data: Rating, user: User = Depends(current_user), db: S
     state.due_at = now() + wait
     db.add(Activity(user_id=user.id, language=word_id.split(":")[0], kind="review", ref=word_id,
                     score=int(data.rating != "again"), total=1))
+    record_learning_event(
+        db,
+        user_id=user.id,
+        source="vocabulary",
+        event_ref=word_id,
+        description=f"Ôn tập từ vựng: {word_id.split(':', 1)[1]}",
+    )
     db.commit()
     return {"due_at": state.due_at}
 
@@ -133,5 +142,23 @@ def submit(language: str, data: Answers, user: User = Depends(current_user), db:
         results.append({"correct": normalize(given) in map(normalize, accepted), "answer": accepted[0], "why": x["why"]})
     score = sum(r["correct"] for r in results)
     db.add(Activity(user_id=user.id, language=language, kind="quiz", ref=found["grammar"]["title"], score=score, total=len(questions)))
+    notify_practice_completed(
+        db,
+        user_id=user.id,
+        language=language,
+        kind="quiz",
+        item_label=f"Ngữ pháp: {found['grammar']['title']}",
+        score=score,
+        total=len(questions),
+    )
+    record_learning_event(
+        db,
+        user_id=user.id,
+        source="grammar",
+        event_ref=f"{language}:{found['grammar']['title']}",
+        description=f"Hoàn thành quiz ngữ pháp: {found['grammar']['title']}",
+        score=score,
+        total=len(questions),
+    )
     db.commit()
     return {"score": score, "total": len(questions), "results": results}

@@ -1,6 +1,6 @@
 @import "tailwindcss";
-:root{--bg:#f4f8f6;--surface:#fff;--ink:#16261f;--muted:#52665d;--line:#d3e0da;--brand:#1f5c48;--on-brand:#fff;--honey:#e9a63a}
-.dark{--bg:#101c18;--surface:#182823;--ink:#e8f1ed;--muted:#a3b8ae;--line:#2c433a;--brand:#7fd1b0;--on-brand:#0f241c;color-scheme:dark}
+:root{--bg:#f2f6fc;--surface:#fff;--ink:#0f1d33;--muted:#49607d;--line:#cddbf0;--brand:#1d4ed8;--on-brand:#fff;--honey:#f59e0b}
+.dark{--bg:#0b1322;--surface:#121e33;--ink:#e6effb;--muted:#99aec9;--line:#253859;--brand:#60a5fa;--on-brand:#081427;--honey:#fbbf24;color-scheme:dark}
 @theme inline{--color-bg:var(--bg);--color-surface:var(--surface);--color-ink:var(--ink);--color-muted:var(--muted);--color-line:var(--line);--color-brand:var(--brand);--color-on-brand:var(--on-brand);--color-honey:var(--honey);--font-sans:"Be Vietnam Pro",system-ui,sans-serif;--font-display:"Bricolage Grotesque",system-ui,sans-serif}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-sans)}
 h1,h2{font-family:var(--font-display)}

@@ -13,6 +13,8 @@ from app.db.session import get_db
 from app.models.skill import Draft, SkillAttempt
 from app.models.user import User
 from app.schemas.user import Strict
+from app.services.gamification import record_learning_event
+from app.services.notifications import notify_practice_completed
 from app.services.skills import SKILLS
 
 router = APIRouter(prefix="/skills")
@@ -73,9 +75,17 @@ def exercises(language: str, user: User = Depends(current_user), db: Session = D
 @router.post("/{language}/speaking")
 def speaking(language: str, data: Spoken, user: User = Depends(current_user), db: Session = Depends(get_db)):
     level, content = context(db, user, language)
-    find(content, "listening", data.item)
+    ex = find(content, "listening", data.item)
     # Điểm do người học tự đánh giá, không phải chấm phát âm
-    record(db, user, language=language, level=level, skill="speaking", item=data.item, score=data.rating, total=3)
+    db.add(SkillAttempt(user_id=user.id, language=language, level=level, skill="speaking", item=data.item, score=data.rating, total=3))
+    record_learning_event(
+        db,
+        user_id=user.id,
+        source="speaking",
+        event_ref=f"{language}:{data.item}",
+        description=f"Luyện nói: {ex['title']}",
+    )
+    db.commit()
     return {"message": "Đã lưu lượt luyện nói."}
 
 
@@ -98,7 +108,26 @@ def write(language: str, item_id: str, data: Essay, user: User = Depends(current
               *({"name": f"Có dùng “{w}”", "ok": w in text.lower()} for w in task["required"]),
               {"name": "Kết thúc bằng dấu câu", "ok": text.endswith((".", "!", "?", "。", "！", "？"))}]
     score = sum(c["ok"] for c in checks)
-    record(db, user, language=language, level=level, skill="writing", item=item_id, score=score, total=len(checks), text=text)
+    db.add(SkillAttempt(user_id=user.id, language=language, level=level, skill="writing", item=item_id, score=score, total=len(checks), text=text))
+    notify_practice_completed(
+        db,
+        user_id=user.id,
+        language=language,
+        kind="writing",
+        item_label=f"Viết ({task['kind']})",
+        score=score,
+        total=len(checks),
+    )
+    record_learning_event(
+        db,
+        user_id=user.id,
+        source="writing",
+        event_ref=f"{language}:{item_id}",
+        description=f"Hoàn thành bài viết ({task['kind']})",
+        score=score,
+        total=len(checks),
+    )
+    db.commit()
     return {"score": score, "total": len(checks), "checks": checks}
 
 
@@ -106,7 +135,8 @@ def write(language: str, item_id: str, data: Essay, user: User = Depends(current
 def answer(language: str, skill: Literal["listening", "reading"], item_id: str, data: Answers,
            user: User = Depends(current_user), db: Session = Depends(get_db)):
     level, content = context(db, user, language)
-    questions = find(content, skill, item_id)["questions"]
+    exercise = find(content, skill, item_id)
+    questions = exercise["questions"]
     if len(data.answers) != len(questions):
         raise HTTPException(422, "Số câu trả lời không khớp.")
     results = []
@@ -114,5 +144,25 @@ def answer(language: str, skill: Literal["listening", "reading"], item_id: str, 
         accepted = q["answer"] if isinstance(q["answer"], list) else [q["answer"]]
         results.append({"correct": normalize(given) in map(normalize, accepted), "answer": accepted[0], "why": q["why"]})
     score = sum(r["correct"] for r in results)
-    record(db, user, language=language, level=level, skill=skill, item=item_id, score=score, total=len(results))
+    skill_vi = "Nghe" if skill == "listening" else "Đọc"
+    db.add(SkillAttempt(user_id=user.id, language=language, level=level, skill=skill, item=item_id, score=score, total=len(results)))
+    notify_practice_completed(
+        db,
+        user_id=user.id,
+        language=language,
+        kind=skill,
+        item_label=f"{skill_vi}: {exercise['title']}",
+        score=score,
+        total=len(results),
+    )
+    record_learning_event(
+        db,
+        user_id=user.id,
+        source=skill,
+        event_ref=f"{language}:{item_id}",
+        description=f"Hoàn thành bài {skill_vi.lower()}: {exercise['title']}",
+        score=score,
+        total=len(results),
+    )
+    db.commit()
     return {"score": score, "total": len(results), "results": results}

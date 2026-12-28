@@ -1,5 +1,5 @@
 from collections import Counter
-from datetime import timedelta
+from datetime import timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import Field
@@ -17,6 +17,7 @@ from app.models.study import Activity, WordState
 from app.models.user import User, now
 from app.schemas.user import Strict
 from app.services.analytics import recommend, skill_summary, streaks
+from app.services.notifications import notify_daily_goal_reached
 from app.services.placement import BANKS, estimate
 
 router = APIRouter(prefix="/analytics")
@@ -31,12 +32,25 @@ class Ping(Strict):
 @router.post("/ping")
 def ping(data: Ping, user: User = Depends(current_user), db: Session = Depends(get_db)):
     moment = now()
+    local_day = (moment + timedelta(minutes=data.tz)).date()
     gap = func.extract("epoch", moment - StudyDay.last_ping)
     # Credit only real elapsed time, computed by the server in one atomic statement
-    db.execute(insert(StudyDay).values(user_id=user.id, day=(moment + timedelta(minutes=data.tz)).date(), seconds=0, last_ping=moment)
+    db.execute(insert(StudyDay).values(user_id=user.id, day=local_day, seconds=0, last_ping=moment)
                .on_conflict_do_update(index_elements=["user_id", "day"], set_={
                    "seconds": StudyDay.seconds + case((gap.between(0, MAX_GAP), func.round(gap)), else_=0),
                    "last_ping": moment}))
+    day_row = db.get(StudyDay, (user.id, local_day))
+    if day_row and day_row.seconds > 0:
+        goal_row = db.scalar(
+            select(UserLanguage)
+            .where(UserLanguage.user_id == user.id)
+            .order_by(UserLanguage.updated_at.desc())
+            .limit(1)
+        )
+        if goal_row and day_row.seconds >= goal_row.daily_minutes * 60:
+            notify_daily_goal_reached(
+                db, user_id=user.id, daily_minutes=goal_row.daily_minutes, local_day=local_day
+            )
     db.commit()
     return {"message": "ok"}
 
@@ -73,7 +87,8 @@ def analytics(tz: int = Query(0, ge=-720, le=840), user: User = Depends(current_
                            "correct": sum(a["ok"] for a in p.answers), "total": len(p.answers)})
 
     study = {d.day: d.seconds for d in rows(StudyDay)}
-    local = [(e["at"] + offset) for e in events]
+    local_tz = timezone(offset)
+    local = [e["at"].astimezone(local_tz) for e in events]
     per_day = Counter(t.date() for t in local)
     active = set(per_day) | {d for d, s in study.items() if s >= 60}
     current, longest = streaks(active, today)

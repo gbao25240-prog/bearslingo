@@ -16,6 +16,23 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     mail_from: str = ""
+    # AI Tutor (Part 10) — API keys must only live in backend environment variables
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-flash-lite-latest"
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-20b"
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    ai_timeout_seconds: float = 20.0
+    ai_cooldown_seconds: int = 120
+    ai_max_retries: int = 1
+    ai_rate_limit_per_minute: int = 12
+    ai_daily_message_limit: int = 50
+    ai_max_context_messages: int = 12
+    # Notifications & Reminder Scheduler (Part 11)
+    scheduler_enabled: bool = True
+    scheduler_interval_seconds: int = 60
+    default_timezone: str = "Asia/Ho_Chi_Minh"
 
     @field_validator("database_url")
     @classmethod
