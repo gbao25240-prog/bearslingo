@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     default_timezone: str = "Asia/Ho_Chi_Minh"
     # Serverless schema bootstrap (off locally; enable via AUTO_MIGRATE=true on Vercel)
     auto_migrate: bool = False
+    # Opt-in auto-verification ONLY when SMTP is not configured
+    auto_verify_when_no_smtp: bool = False
 
     @field_validator("database_url")
     @classmethod

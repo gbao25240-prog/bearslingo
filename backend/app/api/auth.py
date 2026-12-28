@@ -40,12 +40,21 @@ def consume(db: Session, raw: str, purpose: str) -> User:
 @router.post("/register", status_code=201)
 def register(data: Register, request: Request, tasks: BackgroundTasks, db: Session = Depends(get_db)):
     throttle(request, "register")
-    user = User(email=data.email, password_hash=hasher.hash(data.password), display_name=data.display_name)
+    auto_verify = settings.auto_verify_when_no_smtp and not settings.smtp_host
+    user = User(
+        email=data.email,
+        password_hash=hasher.hash(data.password),
+        display_name=data.display_name,
+        email_verified=auto_verify,
+    )
     db.add(user)
     try:
         db.flush()
     except IntegrityError:
         raise HTTPException(409, "Email đã được đăng ký.")
+    if auto_verify:
+        db.commit()
+        return {"message": "Đăng ký thành công! Bạn có thể đăng nhập ngay."}
     email_link(db, tasks, user, "verify")
     return {"message": "Hãy kiểm tra email để xác thực."}
 
@@ -82,7 +91,10 @@ def login(data: Login, request: Request, response: Response, db: Session = Depen
         raise HTTPException(401, "Email hoặc mật khẩu không đúng.")
     ratelimit.hits.pop(key, None)
     if not user.email_verified:
-        raise HTTPException(403, "Bạn chưa xác thực email.")
+        if settings.auto_verify_when_no_smtp and not settings.smtp_host:
+            user.email_verified = True
+        else:
+            raise HTTPException(403, "Bạn chưa xác thực email.")
     if not user.is_active:
         raise HTTPException(403, "Tài khoản của bạn đã bị khóa.")
     raw, age = new_token(), timedelta(days=settings.session_days)
