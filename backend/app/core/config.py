@@ -1,3 +1,5 @@
+import os
+
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -30,17 +32,19 @@ class Settings(BaseSettings):
     ai_daily_message_limit: int = 50
     ai_max_context_messages: int = 12
     # Notifications & Reminder Scheduler (Part 11)
-    scheduler_enabled: bool = True
+    scheduler_enabled: bool = not bool(os.getenv("VERCEL"))
     scheduler_interval_seconds: int = 60
     default_timezone: str = "Asia/Ho_Chi_Minh"
 
     @field_validator("database_url")
     @classmethod
     def normalize_database_url(cls, url: str) -> str:
-        # Chuỗi Supabase bắt đầu bằng postgresql://, còn dự án dùng driver psycopg 3
-        if url.startswith("postgresql://"):
+        # Normalize standard postgres(ql):// URLs to psycopg 3 driver
+        if url.startswith("postgres://"):
+            url = "postgresql+psycopg://" + url.removeprefix("postgres://")
+        elif url.startswith("postgresql://"):
             url = "postgresql+psycopg://" + url.removeprefix("postgresql://")
-        if ".supabase." in url and "sslmode=" not in url:
+        if (".supabase." in url or ".neon.tech" in url) and "sslmode=" not in url:
             url += ("&" if "?" in url else "?") + "sslmode=require"
         return url
 

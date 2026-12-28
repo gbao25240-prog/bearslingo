@@ -87,10 +87,17 @@ async def guard(request: Request, call_next):
     request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
     started = time.monotonic()
     origin = request.headers.get("origin")
-    if request.method not in ("GET", "HEAD", "OPTIONS") and origin and origin not in settings.cors_origins:
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+    is_same_origin_https = bool(origin and host and origin == f"https://{host}")
+    if (
+        request.method not in ("GET", "HEAD", "OPTIONS")
+        and origin
+        and not is_same_origin_https
+        and origin not in settings.cors_origins
+    ):
         res = JSONResponse(
             status_code=403,
-            content={"detail": "Nguồn yêu cầu không hợp lệ. Hãy mở trang tại http://localhost:5173."},
+            content={"detail": "Nguồn yêu cầu không hợp lệ."},
         )
         return _apply_security_headers(res, request_id)
     try:
