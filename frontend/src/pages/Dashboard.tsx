@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button, Card, EmptyState, Input, Loading } from '../components/ui'
+import SkillProgress from '../components/SkillProgress'
 import { api } from '../services/api'
 import type { Choice, Language, Path } from '../types/learning'
 
@@ -39,6 +40,7 @@ export default function Dashboard() {
   }
   if (!langs) return error ? <div className="grid justify-start gap-3"><p role="alert">{error}</p><Button onClick={load}>Thử lại</Button></div> : <Loading/>
   return <div className="grid max-w-2xl gap-4"><h1 className="text-3xl">Lộ trình học</h1>
+    <SkillProgress/>
     <div className="flex flex-wrap gap-2">{langs.map(l => <button key={l.code} aria-pressed={l.code === code} onClick={() => { setCode(l.code); setFramework(''); setError('') }}
       className="min-h-11 rounded-full border border-line px-3 aria-pressed:bg-honey aria-pressed:text-[#16261f]">{l.name}{mine.some(m => m.language === l.code) && ' ✓'}</button>)}</div>
     {error && <p role="alert" className="text-red-600">{error}</p>}
