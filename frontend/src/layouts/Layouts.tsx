@@ -17,6 +17,6 @@ export function AppLayout() {
   return <div className="min-h-screen md:grid md:grid-cols-[15rem_1fr]">
     <aside className="flex flex-wrap items-center gap-3 border-b border-line bg-surface p-4 md:flex-col md:items-stretch md:border-r md:border-b-0">
       <Logo/><NavLink to="/dashboard" className="rounded-xl p-2 aria-[current=page]:bg-bg">Tổng quan</NavLink><NavLink to="/" className="p-2">Trang chủ</NavLink>
-      <NavLink to="/study" className="rounded-xl p-2 aria-[current=page]:bg-bg">Học tập</NavLink><NavLink to="/skills" className="rounded-xl p-2 aria-[current=page]:bg-bg">Kỹ năng</NavLink><NavLink to="/profile" className="rounded-xl p-2 aria-[current=page]:bg-bg">Hồ sơ</NavLink><Button variant="ghost" onClick={toggle}>Đổi giao diện</Button><Button variant="ghost" onClick={logout}>Đăng xuất</Button>
+      <NavLink to="/study" className="rounded-xl p-2 aria-[current=page]:bg-bg">Học tập</NavLink><NavLink to="/skills" className="rounded-xl p-2 aria-[current=page]:bg-bg">Kỹ năng</NavLink><NavLink to="/placement" className="rounded-xl p-2 aria-[current=page]:bg-bg">Xếp lớp</NavLink><NavLink to="/profile" className="rounded-xl p-2 aria-[current=page]:bg-bg">Hồ sơ</NavLink><Button variant="ghost" onClick={toggle}>Đổi giao diện</Button><Button variant="ghost" onClick={logout}>Đăng xuất</Button>
     </aside><main className="p-5"><Outlet/></main></div>
 }
