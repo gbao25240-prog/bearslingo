@@ -12,6 +12,7 @@ from sqlalchemy.exc import OperationalError, ProgrammingError
 from app.api import admin, ai_tutor, analytics, auth, gamification, learning, notifications, placement, recommendations, skills, study, users
 from app.api.health import router
 from app.core.config import settings
+from app.db.migrate import run_auto_migrations
 from app.services.notifications import run_scheduled_cycle
 
 logging.basicConfig(
@@ -23,6 +24,8 @@ logger = logging.getLogger("bearlingo")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    if settings.auto_migrate:
+        await asyncio.to_thread(run_auto_migrations)
     task: asyncio.Task | None = None
     if settings.scheduler_enabled and settings.scheduler_interval_seconds > 0:
         async def _scheduler_loop():

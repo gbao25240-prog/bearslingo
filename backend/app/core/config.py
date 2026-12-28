@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     scheduler_enabled: bool = not bool(os.getenv("VERCEL"))
     scheduler_interval_seconds: int = 60
     default_timezone: str = "Asia/Ho_Chi_Minh"
+    # Serverless schema bootstrap (off locally; enable via AUTO_MIGRATE=true on Vercel)
+    auto_migrate: bool = False
 
     @field_validator("database_url")
     @classmethod
