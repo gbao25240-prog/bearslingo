@@ -12,8 +12,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const sync = () => api<User>('/users/me').then(u => { setUser(u); setError('') })
       .catch((e: ApiError) => { if (e.status === 401) setUser(null); else setError(e.message) }).finally(() => setLoading(false))
-    sync(); addEventListener('focus', sync)
-    return () => removeEventListener('focus', sync)
+    const expired = () => setUser(null)
+    sync(); addEventListener('focus', sync); addEventListener('session-expired', expired)
+    return () => { removeEventListener('focus', sync); removeEventListener('session-expired', expired) }
   }, [])
   return <Ctx.Provider value={{ user, loading, error, setUser }}>{children}</Ctx.Provider>
 }

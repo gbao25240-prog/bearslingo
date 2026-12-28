@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, text
 
 from app.core import mail
+from app.db.base import Base
 from app.db.session import SessionLocal, engine
 from app.main import app
 from app.models.user import User
@@ -13,9 +14,11 @@ from app.models.user import User
 with engine.connect() as db:
     rows = db.execute(text(
         "select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace "
-        "and relname in ('users','sessions','email_tokens','alembic_version') order by 1")).all()
+        "and relkind = 'r' order by 1")).all()
 print("Bảng và RLS:", {name: rls for name, rls in rows})
-assert len(rows) == 4 and all(rls for _, rls in rows), "Thiếu bảng hoặc chưa bật RLS: chạy alembic upgrade head"
+expected = set(Base.metadata.tables) | {"alembic_version"}
+found = {name: rls for name, rls in rows}
+assert all(found.get(t) for t in expected), "Thiếu bảng hoặc chưa bật RLS: chạy alembic upgrade head"
 
 outbox: list[str] = []
 mail.send = lambda to, subject, body: outbox.append(body)  # không gửi email thật
