@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Button, Card, EmptyState, Input, Loading } from '../components/ui'
+import { Link } from 'react-router-dom'
+import { Button, Card, EmptyState, Input, Loading, buttonClass } from '../components/ui'
 import SkillProgress from '../components/SkillProgress'
 import { api } from '../services/api'
+import type { UserCurriculumProgressSummary } from '../types/curriculum'
 import type { Choice, Language, Path } from '../types/learning'
 
 const SELECT = 'min-h-11 rounded-xl border border-line bg-surface px-3 text-base'
@@ -9,6 +11,7 @@ const SELECT = 'min-h-11 rounded-xl border border-line bg-surface px-3 text-base
 export default function Dashboard() {
   const [langs, setLangs] = useState<Language[]>()
   const [mine, setMine] = useState<Choice[]>([])
+  const [currProgress, setCurrProgress] = useState<UserCurriculumProgressSummary | null>(null)
   const [code, setCode] = useState('')
   const [framework, setFramework] = useState('')
   const [path, setPath] = useState<Path>()
@@ -17,7 +20,10 @@ export default function Dashboard() {
   const fail = (e: Error) => setError(e.message)
   const load = useCallback(() => Promise.all([api<Language[]>('/languages'), api<Choice[]>('/learning')])
     .then(([l, m]) => { setLangs(l); setMine(m); setCode(c => c || m[0]?.language || ''); setError('') }).catch(fail), [])
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    load()
+    api<UserCurriculumProgressSummary>('/curriculum/progress').then(setCurrProgress).catch(() => {})
+  }, [load])
   const choice = mine.find(x => x.language === code)
   const lang = langs?.find(x => x.code === code)
   const fw = lang?.frameworks[framework] ? framework : choice?.framework ?? Object.keys(lang?.frameworks ?? {})[0] ?? ''
@@ -39,7 +45,32 @@ export default function Dashboard() {
     act(async () => { await api(`/learning/${code}`, 'PUT', { framework: fw, level: f.get('level'), daily_minutes: Number(f.get('daily_minutes')), goal: f.get('goal') }); await load() })
   }
   if (!langs) return error ? <div className="grid justify-start gap-3"><p role="alert">{error}</p><Button onClick={load}>Thử lại</Button></div> : <Loading/>
-  return <div className="grid max-w-2xl gap-4"><h1 className="text-3xl">Lộ trình học</h1>
+  return <div className="grid max-w-3xl gap-4"><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl">Trang chủ & Lộ trình học</h1><Link to="/curricula" className={buttonClass()}>Mở thư viện 7 ngôn ngữ →</Link></div>
+    {currProgress && (
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold">Tiến độ Giáo trình (7 ngôn ngữ)</h2>
+            <p className="text-sm text-muted">
+              Đã đăng ký: <strong>{currProgress.enrolled_curricula_count}</strong> giáo trình · Hoàn thành: <strong>{currProgress.completed_lessons_count}</strong> bài · Điểm TB: <strong>{currProgress.average_score_percent}%</strong>
+            </p>
+          </div>
+          <Link to="/curricula" className={buttonClass('ghost')}>Chọn giáo trình</Link>
+        </div>
+        {currProgress.review_queue.length > 0 && (
+          <div className="mt-3 border-t border-line pt-2 text-sm">
+            <p className="font-semibold">Gợi ý ôn tập (điểm &lt; 85%):</p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {currProgress.review_queue.slice(0, 4).map(r => (
+                <Link key={r.lesson_id} to={`/curricula/lesson/${r.lesson_id}`} className="rounded-lg border border-line px-2.5 py-1 text-xs hover:border-brand">
+                  {r.title} ({r.best_score}%)
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </Card>
+    )}
     <SkillProgress/>
     <div className="flex flex-wrap gap-2">{langs.map(l => <button key={l.code} aria-pressed={l.code === code} onClick={() => { setCode(l.code); setFramework(''); setError('') }}
       className="min-h-11 rounded-full border border-line px-3 aria-pressed:bg-honey aria-pressed:text-[#16261f]">{l.name}{mine.some(m => m.language === l.code) && ' ✓'}</button>)}</div>

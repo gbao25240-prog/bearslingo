@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate } from 'react-router-dom'
-import { Button, Card, Input } from '../components/ui'
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Button, Card, Input, Loading } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import { api } from '../services/api'
 import type { User } from '../types/user'
@@ -10,13 +10,23 @@ const TITLES: Record<Mode, [string, string]> = {
   login: ['Đăng nhập', 'Đăng nhập'], register: ['Tạo tài khoản', 'Tạo tài khoản'], 'forgot-password': ['Quên mật khẩu', 'Gửi liên kết'],
   'reset-password': ['Đặt lại mật khẩu', 'Lưu mật khẩu'], 'verify-email': ['Xác thực email', 'Xác thực'] }
 
+function safeReturnTo(state: unknown): string {
+  const raw = (state as { from?: string } | null)?.from
+  if (typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//') && raw !== '/login' && raw !== '/register') {
+    return raw
+  }
+  return '/dashboard'
+}
+
 export default function Auth({ mode }: { mode: Mode }) {
-  const { user, setUser } = useAuth()
+  const { user, loading, setUser } = useAuth()
+  const location = useLocation()
   const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
   const [busy, setBusy] = useState(false)
   const [email, setEmail] = useState('')
-  const [token] = useState(() => new URLSearchParams(location.hash.slice(1)).get('token') ?? '')
-  if (user && (mode === 'login' || mode === 'register')) return <Navigate to="/dashboard" replace/>
+  const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '')
+  if (loading && (mode === 'login' || mode === 'register')) return <div className="mx-auto max-w-sm py-8"><Loading/></div>
+  if (user && (mode === 'login' || mode === 'register')) return <Navigate to={safeReturnTo(location.state)} replace/>
   const run = async (job: () => Promise<void>) => {
     setBusy(true); setMsg(undefined)
     try { await job() } catch (e) { setMsg({ ok: false, text: (e as Error).message }) } finally { setBusy(false) }

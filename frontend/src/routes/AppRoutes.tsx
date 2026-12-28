@@ -17,6 +17,11 @@ const Gamification = lazy(() => import('../pages/Gamification'))
 const Notifications = lazy(() => import('../pages/Notifications'))
 const Profile = lazy(() => import('../pages/Profile'))
 const Admin = lazy(() => import('../pages/Admin'))
+const CurriculaCatalogPage = lazy(() => import('../pages/Curricula').then(m => ({ default: m.CurriculaCatalogPage })))
+const CurriculumDetailPage = lazy(() => import('../pages/Curricula').then(m => ({ default: m.CurriculumDetailPage })))
+const LessonDetailPage = lazy(() => import('../pages/Curricula').then(m => ({ default: m.LessonDetailPage })))
+const ModuleAssessmentPage = lazy(() => import('../pages/Curricula').then(m => ({ default: m.ModuleAssessmentPage })))
+const ScopedAssessmentPage = lazy(() => import('../pages/Curricula').then(m => ({ default: m.ScopedAssessmentPage })))
 
 export default () => (
   <Suspense fallback={<div className="p-6"><Loading /></div>}>
@@ -33,6 +38,12 @@ export default () => (
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route path="dashboard" element={<Dashboard />} />
+          <Route path="curricula" element={<CurriculaCatalogPage />} />
+          <Route path="curricula/:slug" element={<CurriculumDetailPage />} />
+          <Route path="curricula/lesson/:lessonId" element={<LessonDetailPage />} />
+          <Route path="curricula/module/:moduleId/assessment" element={<ModuleAssessmentPage />} />
+          <Route path="curricula/unit/:targetId/assessment" element={<ScopedAssessmentPage scope="unit" />} />
+          <Route path="curricula/:targetId/final-assessment" element={<ScopedAssessmentPage scope="final" />} />
           <Route path="recommendations" element={<Recommendations />} />
           <Route path="ai-tutor" element={<AiTutor />} />
           <Route path="gamification" element={<Gamification />} />

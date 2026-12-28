@@ -1,8 +1,8 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
-export const Logo = () => (
-  <Link to="/" className="flex items-center gap-2 font-display text-xl">
+export const Logo = ({ to = '/' }: { to?: string }) => (
+  <Link to={to} className="flex items-center gap-2 font-display text-xl">
     <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
       <g fill="var(--brand)"><circle cx="7" cy="8" r="6"/><circle cx="25" cy="8" r="6"/><circle cx="16" cy="18" r="13"/></g>
       <ellipse cx="16" cy="22" rx="7" ry="5" fill="var(--honey)"/>

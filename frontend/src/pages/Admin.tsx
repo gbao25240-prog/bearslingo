@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button, Card, EmptyState, Input, Loading, Toast } from '../components/ui'
+import AdminCurriculumTab from '../components/AdminCurriculumTab'
 import { useAuth } from '../hooks/useAuth'
 import { api } from '../services/api'
 import type {
@@ -15,6 +16,7 @@ import type {
 
 type SectionId =
   | 'dashboard'
+  | 'curricula_v2'
   | 'users'
   | 'courses'
   | 'vocabulary'
@@ -31,6 +33,7 @@ type SectionId =
 
 const SECTIONS: { id: SectionId; label: string; adminOnly?: boolean }[] = [
   { id: 'dashboard', label: 'Dashboard' },
+  { id: 'curricula_v2', label: 'Giáo trình (7 ngôn ngữ)' },
   { id: 'users', label: 'Người dùng', adminOnly: true },
   { id: 'courses', label: 'Khóa học & Bài học' },
   { id: 'vocabulary', label: 'Từ vựng' },
@@ -714,6 +717,9 @@ export default function Admin() {
               <pre className="overflow-x-auto rounded-xl bg-bg p-3 text-xs">{JSON.stringify(sysSettings, null, 2)}</pre>
             </Card>
           )}
+
+          {/* PART 15 MULTILINGUAL CURRICULUM MANAGEMENT */}
+          {section === 'curricula_v2' && <AdminCurriculumTab />}
         </section>
       </div>
 
