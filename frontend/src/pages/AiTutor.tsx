@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Button, Card, EmptyState, Input, Loading } from '../components/ui'
 import { api } from '../services/api'
 import type {
@@ -10,47 +10,54 @@ import type {
   TutorMode,
 } from '../types/aiTutor'
 
-const MODE_LABELS: Record<TutorMode, string> = {
-  chat: 'Chat Tutor',
-  learning: 'Chế độ Học',
-  conversation: 'Hội thoại A1',
-  writing: 'Sửa viết',
-  vocabulary: 'Từ vựng A1',
-}
+const PRIMARY_MODES: { id: TutorMode; label: string }[] = [
+  { id: 'explain', label: 'Giải thích' },
+  { id: 'practice', label: 'Luyện tập' },
+  { id: 'conversation', label: 'Hội thoại' },
+  { id: 'correct', label: 'Sửa lỗi' },
+  { id: 'vocabulary', label: 'Từ vựng' },
+  { id: 'grammar', label: 'Ngữ pháp' },
+  { id: 'lesson_assistant', label: 'Trợ lý Bài học' },
+]
 
-const CHAT_STARTERS: Record<TutorMode, string[]> = {
-  chat: [
-    'Phân biệt am, is, are ở trình độ A1 giúp mình với.',
-    'Cách dùng a và an kèm ví dụ đơn giản.',
-    'Làm sao giới thiệu gia đình bằng tiếng Anh A1?',
-  ],
-  learning: [
-    'Giải thích bài ngữ pháp Động từ to be ở hiện tại và cho 1 bài tập ngắn.',
-    'Dạy mình cách đặt câu phủ định và câu hỏi ở trình độ A1.',
-  ],
-  conversation: [
-    'Hello! Let us start a short A1 conversation.',
-    'Hi! My name is Linh. Nice to meet you.',
-  ],
-  writing: [
-    'She am my mother and we eats rice every day.',
-    'I have one brother. He are a student at school.',
-  ],
-  vocabulary: [
-    'Giải thích từ mother và cho 1 câu luyện tập A1.',
-    'Ôn tập các từ vựng A1 đến hạn của tôi.',
-  ],
+const LANG_SPEECH: Record<string, string> = {
+  en: 'en-US',
+  zh: 'zh-CN',
+  ja: 'ja-JP',
+  ko: 'ko-KR',
+  fr: 'fr-FR',
+  de: 'de-DE',
+  es: 'es-ES',
 }
 
 const ACTIVE_CONV_KEY = 'bearlingo_ai_active_conv'
 const formatTime = (iso: string) =>
   new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
 
+interface BrowserSpeechRecognition {
+  lang: string
+  interimResults: boolean
+  maxAlternatives: number
+  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+  onerror: ((ev: { error: string }) => void) | null
+  onend: (() => void) | null
+  start: () => void
+  stop: () => void
+}
+
+function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null {
+  if (typeof window === 'undefined') return null
+  const w = window as unknown as Record<string, unknown>
+  return (w.SpeechRecognition || w.webkitSpeechRecognition || null) as (new () => BrowserSpeechRecognition) | null
+}
+
 export default function AiTutor() {
   const [status, setStatus] = useState<AiTutorStatus>()
   const [conversations, setConversations] = useState<AiConversation[]>([])
   const [active, setActive] = useState<AiConversationDetail | null>(null)
-  const [mode, setMode] = useState<TutorMode>('chat')
+  const [languageCode, setLanguageCode] = useState('en')
+  const [levelCode, setLevelCode] = useState('A1')
+  const [mode, setMode] = useState<TutorMode>('explain')
   const [topic, setTopic] = useState('introductions')
   const [input, setInput] = useState('')
   const [vocabWord, setVocabWord] = useState('')
@@ -61,17 +68,34 @@ export default function AiTutor() {
   const [sendError, setSendError] = useState('')
   const [lastRetry, setLastRetry] = useState<(() => void) | null>(null)
   const [fallbackNotice, setFallbackNotice] = useState(false)
+  const [ttsRate, setTtsRate] = useState(0.9)
+  const [ttsError, setTtsError] = useState('')
+  const [speakingMsgId, setSpeakingMsgId] = useState<number | null>(null)
+  const [recording, setRecording] = useState(false)
+  const [micError, setMicError] = useState('')
+  const [speakingDisclaimer, setSpeakingDisclaimer] = useState('')
+  const recRef = useRef<BrowserSpeechRecognition | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
 
-  const refreshStatus = useCallback(() => {
-    api<AiTutorStatus>('/ai-tutor/status').then(setStatus).catch(() => {})
-  }, [])
+  const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window
+  const sttSupported = useMemo(() => getSpeechRecognitionCtor() !== null, [])
+
+  const selectedLangObj = useMemo(
+    () => status?.languages?.find(l => l.code === languageCode),
+    [status?.languages, languageCode],
+  )
+
+  const refreshStatus = useCallback((lang = languageCode, lvl = levelCode) => {
+    api<AiTutorStatus>(`/ai-tutor/status?language_code=${encodeURIComponent(lang)}&level_code=${encodeURIComponent(lvl)}`)
+      .then(setStatus)
+      .catch(() => {})
+  }, [languageCode, levelCode])
 
   const loadOverview = useCallback(async () => {
     setError('')
     try {
       const [st, list] = await Promise.all([
-        api<AiTutorStatus>('/ai-tutor/status'),
+        api<AiTutorStatus>('/ai-tutor/status?language_code=en&level_code=A1'),
         api<AiConversation[]>('/ai-tutor/conversations'),
       ])
       setStatus(st)
@@ -81,6 +105,8 @@ export default function AiTutor() {
         const detail = await api<AiConversationDetail>(`/ai-tutor/conversations/${savedId}`)
         setActive(detail)
         setMode(detail.mode)
+        if (detail.language_code) setLanguageCode(detail.language_code)
+        if (detail.level_code) setLevelCode(detail.level_code)
         if (detail.topic) setTopic(detail.topic)
       }
     } catch (e) {
@@ -98,15 +124,104 @@ export default function AiTutor() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [active?.messages.length, sending])
 
+  const handleLanguageChange = (nextLang: string) => {
+    setLanguageCode(nextLang)
+    const langObj = status?.languages?.find(l => l.code === nextLang)
+    const firstLevel = langObj?.levels[0]?.code || 'A1'
+    setLevelCode(firstLevel)
+    setActive(null)
+    sessionStorage.removeItem(ACTIVE_CONV_KEY)
+    refreshStatus(nextLang, firstLevel)
+  }
+
+  const handleLevelChange = (nextLevel: string) => {
+    setLevelCode(nextLevel)
+    setActive(null)
+    sessionStorage.removeItem(ACTIVE_CONV_KEY)
+    refreshStatus(languageCode, nextLevel)
+  }
+
+  const playTts = (msgId: number, text: string) => {
+    setTtsError('')
+    if (!ttsSupported) {
+      setTtsError('Trình duyệt hiện tại không hỗ trợ Web Speech TTS.')
+      return
+    }
+    try {
+      window.speechSynthesis.cancel()
+      if (speakingMsgId === msgId) {
+        setSpeakingMsgId(null)
+        return
+      }
+      const utter = new SpeechSynthesisUtterance(text.slice(0, 600))
+      utter.lang = LANG_SPEECH[languageCode] ?? 'en-US'
+      utter.rate = ttsRate
+      utter.onend = () => setSpeakingMsgId(null)
+      utter.onerror = () => {
+        setSpeakingMsgId(null)
+        setTtsError('Không thể phát âm TTS trên thiết bị này.')
+      }
+      setSpeakingMsgId(msgId)
+      window.speechSynthesis.speak(utter)
+    } catch {
+      setSpeakingMsgId(null)
+      setTtsError('Lỗi phát âm thanh trình duyệt.')
+    }
+  }
+
+  const toggleMic = () => {
+    setMicError('')
+    if (recording) {
+      recRef.current?.stop()
+      setRecording(false)
+      return
+    }
+    const Ctor = getSpeechRecognitionCtor()
+    if (!Ctor) {
+      setMicError('Trình duyệt không hỗ trợ nhận diện giọng nói. Hãy nhập văn bản trực tiếp.')
+      return
+    }
+    try {
+      const rec = new Ctor()
+      rec.lang = LANG_SPEECH[languageCode] ?? 'en-US'
+      rec.interimResults = false
+      rec.maxAlternatives = 1
+      rec.onresult = ev => {
+        const transcript = ev.results?.[0]?.[0]?.transcript || ''
+        if (transcript) {
+          setInput(prev => (prev ? `${prev} ${transcript}` : transcript))
+        }
+      }
+      rec.onerror = ev => {
+        setRecording(false)
+        if (ev.error === 'not-allowed') {
+          setMicError('Bạn đã từ chối quyền micro. Bạn vẫn có thể nhập văn bản để luyện tập.')
+        } else {
+          setMicError(`Không nhận diện được giọng nói (${ev.error}). Hãy thử lại hoặc gõ văn bản.`)
+        }
+      }
+      rec.onend = () => setRecording(false)
+      recRef.current = rec
+      setRecording(true)
+      rec.start()
+    } catch {
+      setRecording(false)
+      setMicError('Không thể khởi động micro. Hãy nhập văn bản trực tiếp.')
+    }
+  }
+
   const openConversation = async (id: number) => {
     setLoadingConv(true)
     setSendError('')
     setLastRetry(null)
     setFallbackNotice(false)
+    setSpeakingDisclaimer('')
     try {
       const detail = await api<AiConversationDetail>(`/ai-tutor/conversations/${id}`)
       setActive(detail)
       setMode(detail.mode)
+      if (detail.language_code) setLanguageCode(detail.language_code)
+      if (detail.level_code) setLevelCode(detail.level_code)
       if (detail.topic) setTopic(detail.topic)
       sessionStorage.setItem(ACTIVE_CONV_KEY, String(detail.id))
     } catch (e) {
@@ -120,13 +235,15 @@ export default function AiTutor() {
     setSendError('')
     setLastRetry(null)
     setFallbackNotice(false)
+    setSpeakingDisclaimer('')
     setMode(targetMode)
     if (targetMode === 'conversation' && targetTopic) setTopic(targetTopic)
     try {
       const created = await api<AiConversation>('/ai-tutor/conversations', 'POST', {
         mode: targetMode,
         topic: targetMode === 'conversation' ? targetTopic || topic : targetTopic,
-        cefr_level: 'A1',
+        language_code: languageCode,
+        level_code: levelCode,
       })
       setConversations(prev => [created, ...prev])
       setActive({ ...created, messages: [] })
@@ -153,6 +270,7 @@ export default function AiTutor() {
 
   const applyTurnResult = (res: AiTurnResponse) => {
     setFallbackNotice(res.used_fallback)
+    if (res.disclaimer) setSpeakingDisclaimer(res.disclaimer)
     setStatus(prev => (prev ? { ...prev, usage: res.usage } : prev))
     setConversations(prev => [res.conversation, ...prev.filter(c => c.id !== res.conversation.id)])
     sessionStorage.setItem(ACTIVE_CONV_KEY, String(res.conversation.id))
@@ -173,17 +291,25 @@ export default function AiTutor() {
     setLastRetry(null)
 
     try {
+      const sameScope =
+        active &&
+        active.mode === mode &&
+        (active.language_code || 'en') === languageCode &&
+        (active.level_code || active.cefr_level) === levelCode
+
       if (mode === 'writing') {
         const res = await api<AiTurnResponse>('/ai-tutor/writing/check', 'POST', {
           text,
-          conversation_id: active?.mode === 'writing' ? active.id : null,
+          language_code: languageCode,
+          level_code: levelCode,
+          conversation_id: sameScope ? active.id : null,
         })
         applyTurnResult(res)
         setInput('')
         return
       }
 
-      let convId = active && active.mode === mode ? active.id : null
+      let convId = sameScope ? active.id : null
       if (convId === null) {
         const created = await startNewConversation(mode, mode === 'conversation' ? topic : '')
         if (!created) return
@@ -203,6 +329,27 @@ export default function AiTutor() {
     }
   }
 
+  const submitSpeakingFeedback = async () => {
+    const text = input.trim()
+    if (!text || sending) return
+    setSending(true)
+    setSendError('')
+    try {
+      const res = await api<AiTurnResponse>('/ai-tutor/speaking/feedback', 'POST', {
+        transcript: text,
+        language_code: languageCode,
+        level_code: levelCode,
+        conversation_id: active?.id ?? null,
+      })
+      applyTurnResult(res)
+      setInput('')
+    } catch (e) {
+      setSendError((e as Error).message)
+    } finally {
+      setSending(false)
+    }
+  }
+
   const submitVocabularyPractice = async (wordOverride?: string) => {
     if (sending) return
     const chosenWord = (wordOverride ?? vocabWord).trim()
@@ -211,10 +358,13 @@ export default function AiTutor() {
     setSendError('')
     setLastRetry(null)
     try {
+      const sameVocab = active?.mode === 'vocabulary' && (active.language_code || 'en') === languageCode && (active.level_code || 'A1') === levelCode
       const res = await api<AiTurnResponse>('/ai-tutor/vocabulary/practice', 'POST', {
         word: chosenWord,
         prompt: promptCopy,
-        conversation_id: active?.mode === 'vocabulary' ? active.id : null,
+        language_code: languageCode,
+        level_code: levelCode,
+        conversation_id: sameVocab ? active.id : null,
       })
       applyTurnResult(res)
       setVocabWord('')
@@ -248,331 +398,295 @@ export default function AiTutor() {
     )
   }
 
-  const providerAvailable = status.provider_status.available
-  const limitReached = status.usage.remaining_today <= 0
-  const usagePct = Math.min(
-    100,
-    Math.round((status.usage.used_today / Math.max(1, status.usage.daily_limit)) * 100),
-  )
+  const quotaExhausted = status.usage.remaining_today <= 0
+  const starters = [
+    `Giải thích 1 chủ điểm ngữ pháp cốt lõi ở trình độ ${selectedLangObj?.name || languageCode.toUpperCase()} ${levelCode}.`,
+    `Tạo 1 bài tập ngắn (${levelCode}) dựa trên giáo trình BEARLINGO của tôi.`,
+    `Bắt đầu hội thoại ngắn bằng ${selectedLangObj?.native_name || languageCode} ở cấp độ ${levelCode}.`,
+  ]
 
   return (
-    <div className="grid max-w-6xl gap-5">
-      {/* Header */}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="grid gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-3xl">AI Tutor</h1>
-            <span className="rounded-full bg-brand px-3 py-0.5 text-xs font-semibold text-on-brand">
-              English {status.cefr_scope}
-            </span>
-          </div>
-          <p className="text-sm text-muted">
-            Gia sư AI hỗ trợ học tiếng Anh A1 — sử dụng dữ liệu học thật của bạn và tách biệt rõ bài tập AI tạo thêm.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-2.5 text-sm">
+    <div className="grid gap-5">
+      {/* Header & Multilingual Scope Controls */}
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <span className="text-muted">Lượt hôm nay: </span>
-            <strong className="font-mono tabular-nums">
-              {status.usage.used_today}/{status.usage.daily_limit}
-            </strong>
-            <div className="mt-1 h-1.5 w-32 rounded-full bg-line">
-              <div
-                className={`h-1.5 rounded-full ${limitReached ? 'bg-honey' : 'bg-brand'}`}
-                style={{ width: `${usagePct}%` }}
-              />
-            </div>
+            <span className="rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
+              AI Tutor Đa ngôn ngữ · 7 ngôn ngữ · 41 cấp độ
+            </span>
+            <h1 className="mt-2 text-2xl font-bold md:text-3xl">BEARLINGO AI Tutor</h1>
+            <p className="mt-1 text-sm text-muted">
+              Học theo đúng giáo trình, cấp độ và lịch sử lỗi của bạn. Hôm nay: <strong>{status.usage.used_today}/{status.usage.daily_limit}</strong> lượt.
+            </p>
           </div>
-          <span
-            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-              providerAvailable ? 'bg-bg text-brand' : 'bg-honey text-[#0f1d33]'
-            }`}
-          >
-            {providerAvailable ? 'AI sẵn sàng' : 'AI chưa sẵn sàng'}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="grid gap-1 text-xs font-semibold text-muted">
+              Ngôn ngữ mục tiêu
+              <select
+                aria-label="Ngôn ngữ mục tiêu"
+                value={languageCode}
+                onChange={e => handleLanguageChange(e.target.value)}
+                className="min-h-10 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink"
+              >
+                {(status.languages || []).map(lg => (
+                  <option key={lg.code} value={lg.code}>
+                    {lg.flag_emoji} {lg.name} ({lg.proficiency_system})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-muted">
+              Cấp độ ({selectedLangObj?.proficiency_system || 'CEFR'})
+              <select
+                aria-label="Cấp độ học"
+                value={levelCode}
+                onChange={e => handleLevelChange(e.target.value)}
+                className="min-h-10 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink"
+              >
+                {(selectedLangObj?.levels || [{ code: 'A1', name: 'A1 – Beginner', framework: 'CEFR' }]).map(lv => (
+                  <option key={lv.code} value={lv.code}>
+                    {lv.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {ttsSupported && (
+              <label className="grid gap-1 text-xs font-semibold text-muted">
+                Tốc độ TTS
+                <select
+                  aria-label="Tốc độ đọc TTS"
+                  value={ttsRate}
+                  onChange={e => setTtsRate(Number(e.target.value))}
+                  className="min-h-10 rounded-xl border border-line bg-surface px-2 text-sm text-ink"
+                >
+                  <option value={0.75}>0.75x (Chậm)</option>
+                  <option value={0.9}>0.9x (Chuẩn)</option>
+                  <option value={1.0}>1.0x (Tự nhiên)</option>
+                </select>
+              </label>
+            )}
+          </div>
         </div>
-      </header>
 
-      {/* Provider Unavailable / Usage Limit Notices */}
-      {!providerAvailable && (
-        <div role="status" className="rounded-2xl border border-honey bg-surface p-4 text-sm">
-          <p className="font-semibold">Dịch vụ AI Tutor hiện tạm thời không khả dụng</p>
-          <p className="mt-1 text-muted">
-            Máy chủ chưa cấu hình khóa API (Gemini / Groq) hoặc tất cả nhà cung cấp đang tạm nghỉ do giới hạn tốc độ. Bạn vẫn có thể xem lại lịch sử trò chuyện cũ và tiếp tục học tại mục Học tập / Kỹ năng.
-          </p>
+        {/* Mode selector */}
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">
+          {PRIMARY_MODES.map(m => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setMode(m.id)}
+              className={`min-h-9 rounded-xl border px-3 text-sm font-medium transition ${
+                mode === m.id ? 'border-brand bg-brand text-on-brand' : 'border-line bg-bg/40 hover:border-brand'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Conversation topic selector */}
+        {mode === 'conversation' && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-muted">Chủ đề hội thoại:</span>
+            <select
+              aria-label="Chủ đề hội thoại"
+              value={topic}
+              onChange={e => setTopic(e.target.value)}
+              className="min-h-9 rounded-xl border border-line bg-surface px-3 text-sm"
+            >
+              {status.conversation_topics.map(t => (
+                <option key={t.id} value={t.id}>{t.label}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Active Curriculum Context Pill */}
+        {status.learner_context.curriculum_title && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-bg/50 px-3 py-2 text-xs text-muted">
+            <span className="font-semibold text-brand">Ngữ cảnh giáo trình:</span>
+            <span>{status.learner_context.curriculum_title}</span>
+            <span>· Tiến độ: {status.learner_context.lessons_completed}/{status.learner_context.lessons_total} bài</span>
+            {(status.recent_mistakes_count ?? 0) > 0 && (
+              <span>· {status.recent_mistakes_count} lỗi gần đây đang được theo dõi</span>
+            )}
+          </div>
+        )}
+      </Card>
+
+      {!status.provider_status.available && (
+        <div role="alert" className="rounded-xl border border-amber-400 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
+          AI Provider hiện tạm thời không khả dụng. Bạn vẫn có thể xem lại lịch sử hội thoại và học trên Thư viện Giáo trình.
         </div>
       )}
 
-      {limitReached && (
-        <div role="status" className="rounded-2xl border border-honey bg-surface p-4 text-sm">
-          <p className="font-semibold">Bạn đã đạt hạn mức {status.usage.daily_limit} lượt AI Tutor hôm nay</p>
-          <p className="mt-1 text-muted">Hạn mức sẽ tự đặt lại vào ngày mai (UTC). Bạn vẫn có thể đọc lại lịch sử trò chuyện.</p>
-        </div>
-      )}
-
-      {/* Mode Switcher */}
-      <nav aria-label="Chế độ AI Tutor" className="flex flex-wrap gap-2">
-        {status.modes.map(m => (
-          <Button
-            key={m.id}
-            variant={mode === m.id ? 'primary' : 'ghost'}
-            onClick={() => {
-              setMode(m.id)
-              if (active && active.mode !== m.id) setActive(null)
-              setSendError('')
-            }}
-          >
-            {MODE_LABELS[m.id]}
-          </Button>
-        ))}
-      </nav>
-
-      {/* Main Split Workspace */}
-      <div className="grid gap-5 lg:grid-cols-[17rem_1fr]">
-        {/* Sidebar: Conversation History & Real A1 Learner Context */}
-        <aside className="grid content-start gap-4">
+      {/* Main Grid: Sidebar History + Chat Workspace */}
+      <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+        {/* History Sidebar */}
+        <div className="h-fit">
           <Card>
-            <div className="grid gap-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg">Lịch sử trò chuyện</h2>
-                <Button variant="ghost" className="px-3 text-sm" onClick={() => startNewConversation(mode)}>
-                  + Mới
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Lịch sử ({conversations.length})</h2>
+              <Button variant="ghost" onClick={() => startNewConversation(mode, mode === 'conversation' ? topic : '')}>
+                + Mới
+              </Button>
+            </div>
+            {conversations.length === 0 ? (
+              <p className="text-xs text-muted">Chưa có cuộc trò chuyện nào. Hãy chọn chế độ và bắt đầu hỏi AI Tutor!</p>
+            ) : (
+              <div className="grid max-h-[460px] gap-2 overflow-y-auto pr-1">
+                {conversations.map(c => (
+                  <div
+                    key={c.id}
+                    className={`flex items-start justify-between gap-2 rounded-xl border p-2.5 text-left text-xs transition ${
+                      active?.id === c.id ? 'border-brand bg-brand/10' : 'border-line bg-bg/40 hover:border-brand/50'
+                    }`}
+                  >
+                    <button type="button" onClick={() => openConversation(c.id)} className="flex-1 text-left">
+                      <span className="inline-block rounded bg-surface px-1.5 py-0.5 text-[10px] font-semibold uppercase text-brand">
+                        {(c.language_code || 'en').toUpperCase()} · {c.level_code || c.cefr_level}
+                      </span>
+                      <p className="mt-1 line-clamp-2 font-medium text-ink">{c.title}</p>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Xóa cuộc trò chuyện"
+                      onClick={() => deleteConversation(c.id)}
+                      className="rounded px-1.5 py-0.5 text-muted hover:text-red-600"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+
+        {/* Chat Area */}
+        <Card>
+          <div className="flex min-h-[500px] flex-col justify-between gap-4">
+          <div className="grid gap-3 overflow-y-auto pr-1" style={{ maxHeight: '460px' }}>
+            {loadingConv ? (
+              <Loading />
+            ) : !active || active.messages.length === 0 ? (
+              <div className="grid gap-3 py-4">
+                <EmptyState
+                  title={`Bắt đầu học ${selectedLangObj?.name || languageCode.toUpperCase()} (${levelCode})`}
+                  hint="Chọn 1 gợi ý nhanh bên dưới hoặc nhập câu hỏi của bạn. AI sẽ giải thích bằng tiếng Việt và giữ đúng ngôn ngữ mục tiêu."
+                />
+                <div className="flex flex-wrap gap-2">
+                  {starters.map(s => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => submitMessage(s)}
+                      disabled={sending || quotaExhausted}
+                      className="rounded-xl border border-line bg-bg/40 px-3 py-2 text-left text-xs transition hover:border-brand"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              active.messages.map(m => (
+                <div
+                  key={m.id}
+                  className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    m.role === 'user'
+                      ? 'ml-auto bg-brand text-on-brand'
+                      : 'mr-auto border border-line bg-bg/60 text-ink'
+                  }`}
+                >
+                  <div className="whitespace-pre-wrap">{m.content}</div>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-75">
+                    <span>{formatTime(m.created_at)}{m.provider ? ` · ${m.provider}` : ''}</span>
+                    {m.role === 'assistant' && ttsSupported && (
+                      <button
+                        type="button"
+                        onClick={() => playTts(m.id, m.content)}
+                        className="rounded border border-line px-2 py-0.5 text-[11px] font-medium hover:border-brand"
+                      >
+                        {speakingMsgId === m.id ? '⏹ Dừng đọc' : '🔊 Nghe (TTS)'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+            {sending && <p className="text-xs text-muted">AI Tutor đang suy nghĩ và kiểm tra ngữ cảnh giáo trình…</p>}
+            <div ref={bottomRef} />
+          </div>
+
+          {/* Alerts */}
+          {fallbackNotice && (
+            <p className="text-xs text-amber-700 dark:text-amber-300">Đang dùng AI Provider dự phòng (fallback) để đảm bảo ổn định.</p>
+          )}
+          {speakingDisclaimer && (
+            <p className="rounded-xl bg-bg/50 px-3 py-2 text-xs text-muted">ℹ️ {speakingDisclaimer}</p>
+          )}
+          {ttsError && <p role="alert" className="text-xs text-red-600">{ttsError}</p>}
+          {micError && <p role="alert" className="text-xs text-amber-700 dark:text-amber-300">{micError}</p>}
+          {sendError && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-400 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300">
+              <span>{sendError}</span>
+              {lastRetry && <Button variant="ghost" onClick={lastRetry}>Thử lại</Button>}
+            </div>
+          )}
+
+          {/* Input Composer */}
+          <form onSubmit={handleFormSubmit} className="grid gap-2 border-t border-line pt-3">
+            {mode === 'vocabulary' && (
+              <Input
+                label="Từ vựng muốn luyện (tùy chọn)"
+                value={vocabWord}
+                onChange={e => setVocabWord(e.target.value)}
+                placeholder={`Nhập từ vựng ${selectedLangObj?.name || ''} muốn luyện (để trống để AI chọn theo giáo trình)…`}
+              />
+            )}
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-[220px] flex-1">
+                <Input
+                  label="Tin nhắn gửi AI Tutor"
+                  value={input}
+                  onChange={e => setInput(e.target.value)}
+                  disabled={sending || quotaExhausted}
+                  placeholder={
+                    quotaExhausted
+                      ? 'Bạn đã dùng hết hạn mức AI Tutor hôm nay.'
+                      : `Nhập câu hỏi hoặc câu trả lời (${selectedLangObj?.name || languageCode} · ${levelCode})…`
+                  }
+                />
+              </div>
+              {sttSupported && (
+                <Button
+                  type="button"
+                  variant={recording ? 'primary' : 'ghost'}
+                  disabled={sending || quotaExhausted}
+                  onClick={toggleMic}
+                >
+                  {recording ? '🎙 Đang nghe…' : '🎙 Nói'}
                 </Button>
-              </div>
-              {conversations.length === 0 ? (
-                <p className="text-sm text-muted">Chưa có cuộc trò chuyện nào. Hãy gửi tin nhắn đầu tiên!</p>
-              ) : (
-                <ul className="grid max-h-72 gap-1.5 overflow-y-auto">
-                  {conversations.map(c => (
-                    <li
-                      key={c.id}
-                      className={`flex items-center justify-between gap-1 rounded-xl border px-2.5 py-1.5 text-sm ${
-                        active?.id === c.id ? 'border-brand bg-bg font-semibold' : 'border-line'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        className="min-h-11 flex-1 truncate text-left"
-                        onClick={() => openConversation(c.id)}
-                      >
-                        <span className="block truncate">{c.title}</span>
-                        <span className="text-xs font-normal text-muted">{MODE_LABELS[c.mode]}</span>
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Xóa ${c.title}`}
-                        className="min-h-11 px-2 text-xs text-muted hover:text-red-600"
-                        onClick={() => deleteConversation(c.id)}
-                      >
-                        ✕
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+              )}
+              <Button type="submit" disabled={sending || quotaExhausted || (!input.trim() && mode !== 'vocabulary')}>
+                {sending ? 'Đang gửi…' : 'Gửi'}
+              </Button>
+              {input.trim() && (
+                <Button type="button" variant="ghost" disabled={sending || quotaExhausted} onClick={submitSpeakingFeedback}>
+                  Nhận xét nói
+                </Button>
               )}
             </div>
-          </Card>
-
-          <Card>
-            <div className="grid gap-2 text-sm">
-              <h2 className="text-lg">Tiến độ A1 của bạn</h2>
-              <p className="text-muted">
-                Bài học A1:{' '}
-                <strong className="font-mono text-ink">
-                  {status.learner_context.lessons_completed}/{status.learner_context.lessons_total}
-                </strong>
-              </p>
-              {status.learner_context.placement_level && (
-                <p className="text-muted">
-                  Xếp lớp gần nhất: <strong className="text-ink">{status.learner_context.placement_level}</strong>
-                </p>
-              )}
-              {status.learner_context.weak_skills.length > 0 && (
-                <p className="text-muted">
-                  Kỹ năng cần luyện: <strong className="text-ink">{status.learner_context.weak_skills.join(', ')}</strong>
-                </p>
-              )}
-              {status.learner_context.due_words.length > 0 && (
-                <p className="text-muted">
-                  Từ đến hạn ôn: <strong className="text-ink">{status.learner_context.due_words.join(', ')}</strong>
-                </p>
-              )}
-            </div>
-          </Card>
-        </aside>
-
-        {/* Active Chat / Mode Panel */}
-        <section className="grid content-start gap-4">
-          {/* Mode-Specific Controls */}
-          {mode === 'conversation' && (
-            <Card>
-              <div className="grid gap-2">
-                <h2 className="text-lg">Chọn tình huống giao tiếp A1</h2>
-                <div className="flex flex-wrap gap-2">
-                  {status.conversation_topics.map(t => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      aria-pressed={topic === t.id}
-                      onClick={() => {
-                        setTopic(t.id)
-                        startNewConversation('conversation', t.id)
-                      }}
-                      className="min-h-11 rounded-full border border-line px-3 text-sm aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand"
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </Card>
-          )}
-
-          {mode === 'vocabulary' && (
-            <Card>
-              <div className="grid gap-3">
-                <h2 className="text-lg">Luyện từ vựng A1 chính thức</h2>
-                <div className="flex flex-wrap gap-2">
-                  {status.learner_context.official_a1_words.map(w => (
-                    <button
-                      key={w.word}
-                      type="button"
-                      disabled={sending || limitReached}
-                      onClick={() => submitVocabularyPractice(w.word)}
-                      className="min-h-11 rounded-xl border border-line bg-bg px-3 text-sm hover:border-brand disabled:opacity-50"
-                    >
-                      <strong>{w.word}</strong> <span className="text-muted">({w.meaning})</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-end gap-2">
-                  <div className="min-w-48 flex-1">
-                    <Input
-                      label="Hoặc nhập từ tiếng Anh muốn hỏi"
-                      value={vocabWord}
-                      maxLength={80}
-                      placeholder="VD: teacher, breakfast…"
-                      onChange={e => setVocabWord(e.target.value)}
-                    />
-                  </div>
-                  <Button disabled={sending || limitReached} onClick={() => submitVocabularyPractice()}>
-                    Luyện từ này
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          )}
-
-          {/* Conversation Thread */}
-          <Card>
-            <div className="grid gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-                <div>
-                  <h2 className="text-xl">{active ? active.title : MODE_LABELS[mode]}</h2>
-                  <p className="text-xs text-muted">
-                    {status.modes.find(m => m.id === mode)?.description}
-                  </p>
-                </div>
-                {fallbackNotice && (
-                  <span className="rounded-full bg-honey px-2.5 py-1 text-xs font-semibold text-[#0f1d33]">
-                    Đang dùng nhà cung cấp dự phòng (Groq)
-                  </span>
-                )}
-              </div>
-
-              {loadingConv ? (
-                <Loading />
-              ) : !active || active.messages.length === 0 ? (
-                <div className="grid gap-3 py-2">
-                  <EmptyState
-                    title={`Bắt đầu ${MODE_LABELS[mode]}`}
-                    hint="Chọn một gợi ý nhanh bên dưới hoặc nhập câu hỏi của bạn (tiếng Việt hoặc tiếng Anh)."
-                  />
-                  <div className="flex flex-wrap gap-2">
-                    {CHAT_STARTERS[mode].map(sample => (
-                      <button
-                        key={sample}
-                        type="button"
-                        disabled={sending || limitReached}
-                        onClick={() => submitMessage(sample)}
-                        className="min-h-11 rounded-xl border border-line bg-bg px-3 py-2 text-left text-sm hover:border-brand disabled:opacity-50"
-                      >
-                        {sample}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <ol className="grid max-h-[28rem] gap-3 overflow-y-auto pr-1">
-                  {active.messages.map(m => (
-                    <li
-                      key={m.id}
-                      className={`grid gap-1 rounded-2xl p-3.5 text-sm leading-relaxed whitespace-pre-wrap ${
-                        m.role === 'user'
-                          ? 'ml-8 bg-brand text-on-brand'
-                          : 'mr-8 border border-line bg-bg text-ink'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs opacity-80">
-                        <span className="font-semibold">{m.role === 'user' ? 'Bạn' : 'BEARLINGO AI Tutor'}</span>
-                        <span className="font-mono tabular-nums">
-                          {m.provider ? `${m.provider} · ` : ''}{formatTime(m.created_at)}
-                        </span>
-                      </div>
-                      <p>{m.content}</p>
-                    </li>
-                  ))}
-                  {sending && (
-                    <li role="status" className="mr-8 rounded-2xl border border-line bg-bg p-3.5 text-sm text-muted animate-pulse">
-                      AI Tutor đang soạn phản hồi A1…
-                    </li>
-                  )}
-                  <div ref={bottomRef} />
-                </ol>
-              )}
-
-              {sendError && (
-                <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-300 bg-bg p-3 text-sm text-red-700">
-                  <span>{sendError}</span>
-                  {lastRetry && (
-                    <Button variant="ghost" onClick={() => lastRetry()}>
-                      Thử lại
-                    </Button>
-                  )}
-                </div>
-              )}
-
-              {/* Composer */}
-              <form onSubmit={handleFormSubmit} className="grid gap-2">
-                <label className="grid gap-1 text-sm font-medium">
-                  {mode === 'writing'
-                    ? 'Nhập câu hoặc đoạn văn tiếng Anh cần sửa (tối đa 1500 ký tự)'
-                    : 'Tin nhắn của bạn'}
-                  <textarea
-                    rows={mode === 'writing' ? 4 : 2}
-                    maxLength={1500}
-                    value={input}
-                    disabled={sending || limitReached}
-                    onChange={e => setInput(e.target.value)}
-                    placeholder={
-                      mode === 'writing'
-                        ? 'Ví dụ: My mother are a teacher. We eats rice for lunch.'
-                        : 'Nhập câu hỏi bằng tiếng Việt hoặc tiếng Anh A1…'
-                    }
-                    className="rounded-xl border border-line bg-surface p-3 text-base font-normal disabled:opacity-60"
-                  />
-                </label>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs text-muted tabular-nums">{input.length}/1500 ký tự</span>
-                  <Button type="submit" disabled={sending || limitReached || (!input.trim() && !vocabWord.trim())}>
-                    {sending ? 'Đang gửi…' : mode === 'writing' ? 'Kiểm tra & Sửa bài' : 'Gửi'}
-                  </Button>
-                </div>
-              </form>
-            </div>
-          </Card>
-        </section>
+            <p className="text-[11px] text-muted">
+              {ttsSupported ? 'Âm thanh dùng giọng đọc TTS trình duyệt (không phải thu âm phòng thu). ' : ''}
+              {sttSupported
+                ? 'Nút 🎙 dùng Speech Recognition trình duyệt và chấm ngữ pháp/từ vựng từ văn bản (không chấm phát âm âm học).'
+                : 'Trình duyệt không hỗ trợ Speech Recognition — hãy nhập văn bản trực tiếp.'}
+            </p>
+          </form>
+          </div>
+        </Card>
       </div>
     </div>
   )

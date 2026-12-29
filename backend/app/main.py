@@ -25,7 +25,13 @@ logger = logging.getLogger("bearlingo")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     if settings.auto_migrate:
-        await asyncio.to_thread(run_auto_migrations)
+        if settings.is_serverless_production:
+            logger.warning(
+                "AUTO_MIGRATE is disabled on Production Serverless. "
+                "Run 'alembic upgrade head' manually with DATABASE_URL_UNPOOLED."
+            )
+        else:
+            await asyncio.to_thread(run_auto_migrations)
     task: asyncio.Task | None = None
     if settings.scheduler_enabled and settings.scheduler_interval_seconds > 0:
         async def _scheduler_loop():

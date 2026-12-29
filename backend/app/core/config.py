@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     environment: str = "production"
     database_url: str
+    database_url_unpooled: str = ""
     frontend_url: str = "http://localhost:5173"
     cookie_secure: bool = True
     session_days: int = 7
@@ -40,9 +41,11 @@ class Settings(BaseSettings):
     # Opt-in auto-verification ONLY when SMTP is not configured
     auto_verify_when_no_smtp: bool = False
 
-    @field_validator("database_url")
+    @field_validator("database_url", "database_url_unpooled")
     @classmethod
     def normalize_database_url(cls, url: str) -> str:
+        if not url:
+            return url
         # Normalize standard postgres(ql):// URLs to psycopg 3 driver
         if url.startswith("postgres://"):
             url = "postgresql+psycopg://" + url.removeprefix("postgres://")
@@ -51,6 +54,14 @@ class Settings(BaseSettings):
         if (".supabase." in url or ".neon.tech" in url) and "sslmode=" not in url:
             url += ("&" if "?" in url else "?") + "sslmode=require"
         return url
+
+    @property
+    def is_serverless_production(self) -> bool:
+        return bool(os.getenv("VERCEL")) and self.environment == "production"
+
+    @property
+    def smtp_configured(self) -> bool:
+        return bool(self.smtp_host.strip())
 
 
 settings = Settings()

@@ -5,9 +5,17 @@ from __future__ import annotations
 from sqlalchemy import select, update
 
 from app.db.session import SessionLocal
-from app.models.curriculum import Curriculum, CurriculumExercise, CurriculumLesson
+from app.models.curriculum import (
+    Curriculum,
+    CurriculumExercise,
+    CurriculumLesson,
+    UserCurriculumLessonProgress,
+    UserExerciseSubmission,
+)
 from app.models.user import User
 from app.services.content_validator import validate_curriculum
+from app.services.curriculum_packs import part16_groups
+from app.services.curriculum_seed import sync_part16_group_expansions
 from tests.test_auth import clean, signed_in  # noqa: F401
 
 
@@ -27,8 +35,8 @@ def test_part16_all_7_languages_and_41_levels_100_percent_covered():
     assert totals["levels_with_published_curriculum"] == 41
     assert totals["coverage_percent"] == 100
     assert totals["quality_checked_percent"] == 100
-    assert totals["lessons"] >= 44
-    assert totals["exercises"] >= 170
+    assert totals["lessons"] >= 98
+    assert totals["exercises"] >= 434
 
     expected = {"en": 6, "zh": 6, "ja": 5, "ko": 6, "fr": 6, "de": 6, "es": 6}
     actual = {lg["language_code"]: lg["covered_levels"] for lg in data["languages"]}
@@ -146,3 +154,109 @@ def test_part16_admin_review_workflow_and_quality_validation_gate():
     qr = admin.get("/api/v1/admin/curriculum/quality-report")
     assert qr.status_code == 200
     assert qr.json()["totals"]["levels"] == 41
+
+
+def test_part16_safe_expansion_preserves_user_progress_and_is_idempotent(monkeypatch):
+    """Technical proof that adding modules/lessons via part16_groups/ requires no schema change,
+    preserves existing user lesson progress & submissions, passes validation, and is 100% idempotent.
+    """
+    learner = signed_in("p16_expand_safe@example.com")
+    detail = learner.get("/api/v1/curriculum/curricula/en-b1-work-opinions").json()
+    existing_lesson_id = detail["modules"][0]["units"][0]["lessons"][0]["id"]
+
+    # 1. Learner completes an existing lesson before expansion
+    lesson_detail = learner.get(f"/api/v1/curriculum/lessons/{existing_lesson_id}").json()
+    with SessionLocal() as db:
+        ans = {}
+        for ex in lesson_detail["exercises"]:
+            row = db.get(CurriculumExercise, ex["id"])
+            ca = row.correct_answer
+            ans[str(row.id)] = ca.get("value") or (ca.get("accepted") or [""])[0] or ca.get("order") or ca.get("pairs")
+    sub = learner.post(
+        f"/api/v1/curriculum/lessons/{existing_lesson_id}/submit",
+        json={"answers": ans, "idempotency_key": "p16-safe-expand-before"},
+    )
+    assert sub.status_code == 200
+    assert sub.json()["passed"] is True
+
+    # 2. Simulate future curriculum expansion (new module + unit + lesson + 2 exercises) with zero schema changes
+    expanded_map = {
+        "en-b1-work-opinions": {
+            "modules": [
+                {
+                    "title": "Chương Mở rộng Kiểm thử: Thuyết trình B1",
+                    "description": "Chương mở rộng dùng để chứng minh khả năng thêm nội dung an toàn không mất tiến độ.",
+                    "objectives": ["Mở đầu và kết thúc bài thuyết trình B1 rõ ràng"],
+                    "units": [
+                        {
+                            "title": "Unit Mở rộng: Signposting Phrases",
+                            "description": "Cụm từ chuyển ý trong thuyết trình.",
+                            "lessons": [
+                                {
+                                    "slug": "en-b1-safe-expansion-proof-lesson",
+                                    "title": "Cụm từ chuyển ý trong thuyết trình B1",
+                                    "skill_focus": "speaking",
+                                    "objective": "Sử dụng chính xác 3 cụm từ chuyển ý cơ bản khi thuyết trình tiếng Anh B1.",
+                                    "estimated_minutes": 15,
+                                    "content": {
+                                        "vocabulary": [
+                                            {"word": "to begin with", "reading": "/tuː bɪˈɡɪn wɪð/", "pos": "phrase", "meaning": "trước hết", "example": "To begin with, let's review Q1 results.", "example_vi": "Trước hết, hãy xem kết quả Quý 1."},
+                                        ]
+                                    },
+                                    "exercises": [
+                                        {
+                                            "exercise_type": "multiple_choice",
+                                            "prompt": "[Safe Expansion Proof] Choose the best opening signpost for a B1 presentation:",
+                                            "payload": {"options": ["To begin with, let's look at the agenda.", "Finally, hello everyone.", "However, my name is Nam.", "Because of the agenda."]},
+                                            "correct_answer": {"value": "To begin with, let's look at the agenda."},
+                                            "explanation": "'To begin with' dùng để mở đầu luận điểm đầu tiên trong bài thuyết trình.",
+                                        },
+                                        {
+                                            "exercise_type": "true_false",
+                                            "prompt": "[Safe Expansion Proof] True or False: 'To sum up' is used to conclude a presentation.",
+                                            "payload": {"statement": "To sum up concludes a presentation."},
+                                            "correct_answer": {"value": "true"},
+                                            "explanation": "Đúng — 'To sum up' dùng để tóm tắt và kết thúc bài trình bày.",
+                                        },
+                                    ],
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ]
+        }
+    }
+    monkeypatch.setattr(part16_groups, "ALL_PART16_GROUP_EXPANSIONS", expanded_map)
+
+    with SessionLocal() as db:
+        first_run = sync_part16_group_expansions(db)
+        assert first_run == {"modules": 1, "units": 1, "lessons": 1, "exercises": 2}
+
+        # 3. Re-running expansion must be 100% idempotent
+        second_run = sync_part16_group_expansions(db)
+        assert second_run == {"modules": 0, "units": 0, "lessons": 0, "exercises": 0}
+
+        # 4. Existing user progress & submissions are completely preserved
+        user = db.scalar(select(User).where(User.email == "p16_expand_safe@example.com"))
+        prog = db.scalar(
+            select(UserCurriculumLessonProgress).where(
+                UserCurriculumLessonProgress.user_id == user.id,
+                UserCurriculumLessonProgress.lesson_id == existing_lesson_id,
+            )
+        )
+        assert prog is not None
+        assert prog.status == "completed"
+        assert prog.best_score == 100
+        subs = db.scalars(
+            select(UserExerciseSubmission).where(
+                UserExerciseSubmission.user_id == user.id,
+                UserExerciseSubmission.lesson_id == existing_lesson_id,
+            )
+        ).all()
+        assert len(subs) == 1
+
+        # 5. Expanded curriculum passes automated quality gate
+        curr = db.scalar(select(Curriculum).where(Curriculum.slug == "en-b1-work-opinions"))
+        rep = validate_curriculum(db, curr)
+        assert rep["passed"] is True, rep["issues"]

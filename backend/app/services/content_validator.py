@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -15,12 +17,18 @@ from app.models.curriculum import (
     ProficiencyLevel,
 )
 
-PLACEHOLDER_MARKERS = ("lorem ipsum", "todo", "tbd", "placeholder", "sample text here")
+PLACEHOLDER_PATTERNS = (
+    re.compile(r"\blorem ipsum\b", re.IGNORECASE),
+    re.compile(r"\bTODO\b"),
+    re.compile(r"\bTBD\b", re.IGNORECASE),
+    re.compile(r"\bplaceholder\b", re.IGNORECASE),
+    re.compile(r"\bsample text here\b", re.IGNORECASE),
+)
 
 
 def _has_placeholder(text: str) -> bool:
-    low = (text or "").lower()
-    return any(m in low for m in PLACEHOLDER_MARKERS)
+    val = text or ""
+    return any(p.search(val) for p in PLACEHOLDER_PATTERNS)
 
 
 def validate_exercise(ex: CurriculumExercise) -> list[str]:

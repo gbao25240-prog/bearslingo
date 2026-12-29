@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent, PointerEvent } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Button, Logo, buttonClass } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
@@ -36,8 +37,122 @@ export function AppLayout() {
   }, [location.pathname])
   const logout = () => api('/auth/logout', 'POST').then(() => setUser(null)).catch(e => alert(e.message))
   const { toggle } = useTheme()
+  const navRef = useRef<HTMLElement | null>(null)
+  const trackRef = useRef<HTMLDivElement | null>(null)
+  const draggingRef = useRef(false)
+  const [scrollState, setScrollState] = useState({ hasOverflow: false, thumbPct: 100, thumbTopPct: 0, progress: 0 })
+
+  const syncScrollMetrics = useCallback(() => {
+    const el = navRef.current
+    if (!el) return
+    const maxScroll = el.scrollWidth - el.clientWidth
+    if (maxScroll <= 1) {
+      setScrollState(prev => (prev.hasOverflow ? { hasOverflow: false, thumbPct: 100, thumbTopPct: 0, progress: 0 } : prev))
+      return
+    }
+    const thumbPct = Math.min(100, Math.max(20, (el.clientWidth / el.scrollWidth) * 100))
+    const progress = Math.min(1, Math.max(0, el.scrollLeft / maxScroll))
+    const thumbTopPct = progress * (100 - thumbPct)
+    setScrollState({ hasOverflow: true, thumbPct, thumbTopPct, progress })
+  }, [])
+
+  useEffect(() => {
+    const el = navRef.current
+    if (!el) return
+    syncScrollMetrics()
+    el.addEventListener('scroll', syncScrollMetrics, { passive: true })
+    window.addEventListener('resize', syncScrollMetrics)
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncScrollMetrics) : null
+    ro?.observe(el)
+    return () => {
+      el.removeEventListener('scroll', syncScrollMetrics)
+      window.removeEventListener('resize', syncScrollMetrics)
+      ro?.disconnect()
+    }
+  }, [syncScrollMetrics, unread, isStaff])
+
+  const scrollFromPointerY = useCallback((clientY: number) => {
+    const el = navRef.current
+    const track = trackRef.current
+    if (!el || !track) return
+    const maxScroll = el.scrollWidth - el.clientWidth
+    if (maxScroll <= 0) return
+    const rect = track.getBoundingClientRect()
+    if (rect.height <= 0) return
+    const ratio = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height))
+    el.scrollLeft = ratio * maxScroll
+  }, [])
+
+  const onTrackPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    draggingRef.current = true
+    e.currentTarget.setPointerCapture(e.pointerId)
+    scrollFromPointerY(e.clientY)
+  }
+
+  const onTrackPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current) return
+    scrollFromPointerY(e.clientY)
+  }
+
+  const onTrackPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current) return
+    draggingRef.current = false
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
+  }
+
+  const onTrackKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const el = navRef.current
+    if (!el) return
+    const step = 120
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      el.scrollLeft += step
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      el.scrollLeft -= step
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      el.scrollLeft = 0
+    } else if (e.key === 'End') {
+      e.preventDefault()
+      el.scrollLeft = el.scrollWidth - el.clientWidth
+    }
+  }
+
   return <div className="min-h-screen md:grid md:grid-cols-[15rem_1fr]">
-    <aside className="flex items-center gap-2 overflow-x-auto whitespace-nowrap md:overflow-visible border-b border-line bg-surface p-4 md:flex-col md:items-stretch md:border-r md:border-b-0">
+    <div className="relative border-b border-line bg-surface md:border-r md:border-b-0">
+      {scrollState.hasOverflow && (
+        <div
+          ref={trackRef}
+          role="scrollbar"
+          aria-label="Thanh cuộn điều hướng"
+          aria-controls="mobile-primary-nav"
+          aria-orientation="vertical"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(scrollState.progress * 100)}
+          tabIndex={0}
+          onPointerDown={onTrackPointerDown}
+          onPointerMove={onTrackPointerMove}
+          onPointerUp={onTrackPointerUp}
+          onPointerCancel={onTrackPointerUp}
+          onKeyDown={onTrackKeyDown}
+          className="absolute left-1.5 top-2 bottom-2 z-10 w-1.5 cursor-pointer touch-none select-none rounded-full bg-line/70 md:hidden"
+        >
+          <span
+            aria-hidden="true"
+            style={{ height: `${scrollState.thumbPct}%`, top: `${scrollState.thumbTopPct}%` }}
+            className="pointer-events-none absolute right-0 left-0 rounded-full bg-brand/75"
+          />
+        </div>
+      )}
+      <aside
+        id="mobile-primary-nav"
+        ref={navRef}
+        className="mobile-nav-scroll flex items-center gap-2 overflow-x-auto whitespace-nowrap p-4 md:overflow-visible md:flex-col md:items-stretch"
+      >
       <Logo to="/dashboard"/>
       <NavLink to="/dashboard" end className="rounded-xl p-2 aria-[current=page]:bg-bg aria-[current=page]:font-semibold">Trang chủ</NavLink>
       <NavLink to="/curricula" className="rounded-xl p-2 aria-[current=page]:bg-bg aria-[current=page]:font-semibold">Giáo trình</NavLink>
@@ -53,5 +168,6 @@ export function AppLayout() {
       {isStaff && <NavLink to="/admin" className="rounded-xl p-2 font-semibold text-brand aria-[current=page]:bg-bg">Quản trị</NavLink>}
       <Button variant="ghost" onClick={toggle}>Đổi giao diện</Button>
       <Button variant="ghost" onClick={logout}>Đăng xuất</Button>
-    </aside><main className="min-w-0 p-4 md:p-6"><Outlet/></main></div>
+      </aside>
+    </div><main className="min-w-0 p-4 md:p-6"><Outlet/></main></div>
 }

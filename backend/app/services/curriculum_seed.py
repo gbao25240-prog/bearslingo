@@ -2,8 +2,17 @@
 
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
+
+_SEED_LOCK_KEY = 814002
+
+
+def _acquire_seed_xact_lock(db: Session) -> None:
+    """Acquire a PostgreSQL transaction-scoped advisory lock (safe under PgBouncer transaction pooling)."""
+    bind = db.get_bind()
+    if bind is not None and bind.dialect.name == "postgresql":
+        db.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _SEED_LOCK_KEY})
 
 from app.models.curriculum import (
     Curriculum,
@@ -1168,7 +1177,12 @@ CURRICULA_SEED = [
 
 
 def ensure_curriculum_seeded(db: Session) -> dict[str, int]:
-    """Idempotently seed languages, proficiency levels, curricula, modules, units, lessons, and exercises."""
+    """Idempotently seed languages, proficiency levels, curricula, modules, units, lessons, and exercises.
+
+    Uses a PostgreSQL transaction-level advisory lock (pg_advisory_xact_lock) across the entire
+    seed transaction so concurrent requests/workers never race or duplicate curriculum records.
+    """
+    _acquire_seed_xact_lock(db)
     created = {"languages": 0, "levels": 0, "curricula": 0, "lessons": 0, "exercises": 0}
     ts = now()
 
@@ -1408,12 +1422,264 @@ def ensure_curriculum_seeded(db: Session) -> dict[str, int]:
             )
             created["exercises"] += 1
 
+    db.flush()
+    exp_created = sync_part16_group_expansions(db, commit=False)
+    created["lessons"] += exp_created["lessons"]
+    created["exercises"] += exp_created["exercises"]
+    audit_fixed = _backfill_part17_quality_and_assessments(db, commit=False)
+    created["exercises"] += audit_fixed["exercises"]
     db.commit()
+    return created
+
+
+def _backfill_part17_quality_and_assessments(db: Session, commit: bool = True) -> dict[str, int]:
+    """Idempotently backfill missing Part 15 module assessments and quality_checked flags on validated lessons."""
+    from app.services.content_validator import validate_lesson
+    from app.services.curriculum_packs import PART15_ASSESSMENT_BACKFILL
+
+    fixed = {"lessons_checked": 0, "exercises": 0}
+
+    # 1. Backfill module assessments defined in PART15_ASSESSMENT_BACKFILL
+    for slug, bf in PART15_ASSESSMENT_BACKFILL.items():
+        mod_items = bf.get("module") or []
+        if not mod_items:
+            continue
+        curr = db.scalar(select(Curriculum).where(Curriculum.slug == slug))
+        if curr is None:
+            continue
+        first_mod = db.scalar(
+            select(CurriculumModule)
+            .where(CurriculumModule.curriculum_id == curr.id)
+            .order_by(CurriculumModule.sort_order, CurriculumModule.id)
+        )
+        if first_mod is None:
+            continue
+        existing_prompts = set(
+            db.scalars(
+                select(CurriculumExercise.prompt).where(
+                    CurriculumExercise.module_id == first_mod.id,
+                    CurriculumExercise.assessment_scope == "module",
+                )
+            ).all()
+        )
+        sort_idx = len(existing_prompts)
+        for item in mod_items:
+            if item["prompt"] in existing_prompts:
+                continue
+            sort_idx += 1
+            db.add(
+                CurriculumExercise(
+                    module_id=first_mod.id,
+                    assessment_scope="module",
+                    exercise_type=item["exercise_type"],
+                    prompt=item["prompt"],
+                    payload=item.get("payload", {}),
+                    correct_answer=item.get("correct_answer", {}),
+                    explanation=item.get("explanation", ""),
+                    points=item.get("points", 15),
+                    sort_order=sort_idx,
+                )
+            )
+            existing_prompts.add(item["prompt"])
+            fixed["exercises"] += 1
+
+    # 2. Mark published legacy lessons as quality_checked=True if they pass validate_lesson()
+    unchecked = db.scalars(
+        select(CurriculumLesson).where(
+            CurriculumLesson.status == "published",
+            CurriculumLesson.quality_checked.is_(False),
+        )
+    ).all()
+    for lesson_obj in unchecked:
+        if not validate_lesson(db, lesson_obj):
+            lesson_obj.quality_checked = True
+            if not lesson_obj.quality_notes:
+                lesson_obj.quality_notes = "Validated by Part 17 automated quality audit."
+            fixed["lessons_checked"] += 1
+
+    if commit:
+        db.commit()
+    else:
+        db.flush()
+    return fixed
+
+
+def sync_part16_group_expansions(db: Session, commit: bool = True) -> dict[str, int]:
+    """Idempotently upsert Part 16 Groups 2-9 modules, units, lessons & assessments.
+
+    Never modifies Group 1 (en-a1-foundations, en-a2-everyday-past-travel) and never
+    deletes existing lessons or user progress.
+    """
+    if commit:
+        _acquire_seed_xact_lock(db)
+    from app.services.curriculum_packs.part16_groups import ALL_PART16_GROUP_EXPANSIONS
+
+    ts = now()
+    created = {"modules": 0, "units": 0, "lessons": 0, "exercises": 0}
+
+    for slug, spec in ALL_PART16_GROUP_EXPANSIONS.items():
+        curr = db.scalar(select(Curriculum).where(Curriculum.slug == slug))
+        if curr is None:
+            continue
+
+        existing_mods = {
+            m.title: m
+            for m in db.scalars(select(CurriculumModule).where(CurriculumModule.curriculum_id == curr.id)).all()
+        }
+        next_mod_sort = max((m.sort_order for m in existing_mods.values()), default=0)
+
+        for m_data in spec.get("modules", []):
+            mod = existing_mods.get(m_data["title"])
+            if mod is None:
+                next_mod_sort += 1
+                mod = CurriculumModule(
+                    curriculum_id=curr.id,
+                    title=m_data["title"],
+                    description=m_data.get("description", ""),
+                    objectives=m_data.get("objectives", []),
+                    sort_order=next_mod_sort,
+                    created_at=ts,
+                    updated_at=ts,
+                )
+                db.add(mod)
+                db.flush()
+                existing_mods[mod.title] = mod
+                created["modules"] += 1
+
+            existing_units = {
+                u.title: u
+                for u in db.scalars(select(CurriculumUnit).where(CurriculumUnit.module_id == mod.id)).all()
+            }
+            next_unit_sort = max((u.sort_order for u in existing_units.values()), default=0)
+
+            for u_data in m_data.get("units", []):
+                unit = existing_units.get(u_data["title"])
+                if unit is None:
+                    next_unit_sort += 1
+                    unit = CurriculumUnit(
+                        module_id=mod.id,
+                        title=u_data["title"],
+                        description=u_data.get("description", ""),
+                        sort_order=next_unit_sort,
+                    )
+                    db.add(unit)
+                    db.flush()
+                    existing_units[unit.title] = unit
+                    created["units"] += 1
+
+                existing_lesson_sort = (
+                    db.scalar(select(func.max(CurriculumLesson.sort_order)).where(CurriculumLesson.unit_id == unit.id))
+                    or 0
+                )
+                for l_data in u_data.get("lessons", []):
+                    lesson_obj = db.scalar(select(CurriculumLesson).where(CurriculumLesson.slug == l_data["slug"]))
+                    if lesson_obj is None:
+                        existing_lesson_sort += 1
+                        lesson_obj = CurriculumLesson(
+                            unit_id=unit.id,
+                            slug=l_data["slug"],
+                            title=l_data["title"],
+                            skill_focus=l_data.get("skill_focus", "mixed"),
+                            objective=l_data.get("objective", ""),
+                            estimated_minutes=l_data.get("estimated_minutes", 20),
+                            sort_order=existing_lesson_sort,
+                            content=l_data.get("content", {}),
+                            status="published",
+                            quality_checked=True,
+                            quality_notes="Validated by Part 16 Group expansion quality gate.",
+                            created_at=ts,
+                            updated_at=ts,
+                        )
+                        db.add(lesson_obj)
+                        db.flush()
+                        created["lessons"] += 1
+
+                        for e_idx, e_data in enumerate(l_data.get("exercises", []), start=1):
+                            db.add(
+                                CurriculumExercise(
+                                    lesson_id=lesson_obj.id,
+                                    assessment_scope="lesson",
+                                    exercise_type=e_data["exercise_type"],
+                                    prompt=e_data["prompt"],
+                                    payload=e_data.get("payload", {}),
+                                    correct_answer=e_data.get("correct_answer", {}),
+                                    explanation=e_data.get("explanation", ""),
+                                    points=e_data.get("points", 10),
+                                    sort_order=e_idx,
+                                )
+                            )
+                            created["exercises"] += 1
+
+            # Idempotent module assessment upsert keyed by prompt
+            existing_mod_prompts = set(
+                db.scalars(
+                    select(CurriculumExercise.prompt).where(
+                        CurriculumExercise.module_id == mod.id,
+                        CurriculumExercise.assessment_scope == "module",
+                    )
+                ).all()
+            )
+            mod_ex_sort = len(existing_mod_prompts)
+            for ca_data in m_data.get("chapter_assessment", []):
+                if ca_data["prompt"] in existing_mod_prompts:
+                    continue
+                mod_ex_sort += 1
+                db.add(
+                    CurriculumExercise(
+                        module_id=mod.id,
+                        assessment_scope="module",
+                        exercise_type=ca_data["exercise_type"],
+                        prompt=ca_data["prompt"],
+                        payload=ca_data.get("payload", {}),
+                        correct_answer=ca_data.get("correct_answer", {}),
+                        explanation=ca_data.get("explanation", ""),
+                        points=ca_data.get("points", 15),
+                        sort_order=mod_ex_sort,
+                    )
+                )
+                existing_mod_prompts.add(ca_data["prompt"])
+                created["exercises"] += 1
+
+        # Idempotent final assessment upsert keyed by prompt
+        existing_final_prompts = set(
+            db.scalars(
+                select(CurriculumExercise.prompt).where(
+                    CurriculumExercise.curriculum_id == curr.id,
+                    CurriculumExercise.assessment_scope == "final",
+                )
+            ).all()
+        )
+        final_ex_sort = len(existing_final_prompts)
+        for fa_data in spec.get("final_assessment", []):
+            if fa_data["prompt"] in existing_final_prompts:
+                continue
+            final_ex_sort += 1
+            db.add(
+                CurriculumExercise(
+                    curriculum_id=curr.id,
+                    assessment_scope="final",
+                    exercise_type=fa_data["exercise_type"],
+                    prompt=fa_data["prompt"],
+                    payload=fa_data.get("payload", {}),
+                    correct_answer=fa_data.get("correct_answer", {}),
+                    explanation=fa_data.get("explanation", ""),
+                    points=fa_data.get("points", 20),
+                    sort_order=final_ex_sort,
+                )
+            )
+            existing_final_prompts.add(fa_data["prompt"])
+            created["exercises"] += 1
+
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return created
 
 
 def seed_if_empty(db: Session) -> None:
     """Fast check used on startup so already-seeded databases cost a single COUNT(*)."""
     curr_count = db.scalar(select(func.count(Curriculum.id))) or 0
-    if curr_count < 41:
+    lesson_count = db.scalar(select(func.count(CurriculumLesson.id))) or 0
+    if curr_count < 41 or lesson_count < 105:
         ensure_curriculum_seeded(db)

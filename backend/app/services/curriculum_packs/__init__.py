@@ -22,6 +22,10 @@ PART15_ASSESSMENT_BACKFILL: dict[str, dict[str, list[dict]]] = {
         "unit": [
             {"exercise_type": "true_false", "prompt": "[Unit Check A2] True or False: 'Did she went to Hue?' is grammatically correct.", "payload": {"statement": "Did she went to Hue?"}, "correct_answer": {"value": "false"}, "explanation": "Sai — sau Did động từ về nguyên mẫu: 'Did she go to Hue?'"},
         ],
+        "module": [
+            {"exercise_type": "multiple_choice", "prompt": "[Kiểm tra Chương 1 A2] Last month, they ___ a homestay near the river and ___ local noodles.", "payload": {"options": ["book / eat", "booked / ate", "booked / eated", "booking / ate"]}, "correct_answer": {"value": "booked / ate"}, "explanation": "'book' thêm -ed (booked) và 'eat' bất quy tắc thành 'ate' ở thì quá khứ đơn."},
+            {"exercise_type": "fill_blank", "prompt": "[Kiểm tra Chương 1 A2] We didn't ___ (take) a taxi because the hotel was close.", "payload": {"hint": "động từ nguyên mẫu sau didn't"}, "correct_answer": {"value": "take"}, "explanation": "Sau trợ động từ phủ định 'didn't', động từ chính luôn ở dạng nguyên mẫu 'take'."},
+        ],
         "final": [
             {"exercise_type": "multiple_choice", "prompt": "[Final English A2] We ___ many local dishes in Hoi An last week.", "payload": {"options": ["eat", "ate", "eaten", "eating"]}, "correct_answer": {"value": "ate"}, "explanation": "Quá khứ đơn của 'eat' là 'ate'."},
         ],

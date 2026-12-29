@@ -1,0 +1,13 @@
+# Curriculum Map – Chinese (HSK 2.0 Levels 1–6)
+
+- **Nguồn chuẩn đối chiếu**: [chinese.md](../source-references/chinese.md) (CTI / CLEC – **HSK 2.0 6 cấp**, không trộn HSK 3.0)
+- **Tương thích DB**: Bảng `curricula` (`language_code='zh'`, `proficiency_levels.framework='HSK 2.0'`)
+
+| Cấp độ | Mục tiêu đầu ra (HSK 2.0) | Định mức từ vựng & Ngữ pháp đặc thù tiếng Trung | Chủ đề giao tiếp | Kỹ năng Nghe / Nói / Đọc / Viết | Cấu trúc Module → Unit → Lesson | Đánh giá cuối cấp |
+| --- | --- | --- | --- | --- | --- | --- |
+| **HSK 1** | Hiểu và dùng cụm từ, câu cực đơn giản về chào hỏi và giới thiệu | 150 từ; Pinyin 4 thanh điệu; câu chữ 是, 有, trợ từ 吗 / 呢 | Chào hỏi, quốc tịch, nghề nghiệp, gia đình | Nghe câu ngắn (chậm); Nói tự giới thiệu; Đọc chữ Hán kèm Pinyin; Viết câu đơn cơ bản | `zh-hsk1-starter`: M1 → U1.1 → Chào hỏi & 是/吗 *(đã có)* | Final Assessment HSK 1 (`>= 70%`) |
+| **HSK 2** | Giao tiếp trực tiếp trong tình huống quen thuộc hằng ngày | 300 từ tích lũy; câu so sánh 比, trợ từ trải nghiệm 过, 了 | Mua sắm, giá cả, thời tiết, đi lại | Nghe hỏi giá; Nói so sánh hai địa điểm; Đọc đoạn 50 chữ Hán; Viết 3–4 câu so sánh | `zh-hsk2-daily-comparison`: M1 → U1.1 → 比 & 过 *(đã có)* | Final Assessment HSK 2 (`>= 70%`) |
+| **HSK 3** | Giao tiếp cơ bản trong học tập, du lịch và sinh hoạt không cần Pinyin | 600 từ tích lũy; câu chữ 把 (bổ ngữ kết quả), 因为…所以… | Chuẩn bị thi cử, du lịch, sắp xếp đồ đạc | Nghe hội thoại kế hoạch; Nói giải thích lý do; Đọc đoạn không Pinyin; Viết 50–70 chữ Hán | `zh-hsk3-ba-connectors`: M1 → U1.1 → 把 & 因为…所以… *(đã có)* | Final Assessment HSK 3 (`>= 75%`) |
+| **HSK 4** | Thảo luận chủ đề công việc, xã hội và trình bày quan điểm rõ ràng | 1.200 từ tích lũy; câu bị động 被 (vị trí 没 trước 被), 不仅…而且… | Làm việc từ xa, hiệu suất nhóm, công nghệ | Nghe trao đổi công sở; Nói nêu ưu nhược điểm; Đọc tin ngắn; Viết đoạn 80–100 chữ Hán | `zh-hsk4-work-passive`: M1 → U1.1 → 被 & 不仅…而且… *(đã có)* | Final Assessment HSK 4 (`>= 75%`) |
+| **HSK 5** | Đọc báo chí, hiểu bài bình luận xã hội và thuyết trình mạch lạc | 2.500 từ tích lũy; suy luận 既然…就…, từ vựng báo chí (趋势, 客观) | Truyền thông số, tư duy phản biện, khảo sát xã hội | Nghe phân tích dữ liệu; Nói bình luận tin tức; Đọc bài báo ngắn; Viết bình luận 120 chữ Hán | `zh-hsk5-media-analysis`: M1 → U1.1 → 既然…就… *(đã có)* | Final Assessment HSK 5 (`>= 80%`) |
+| **HSK 6** | Hiểu thông tin phức tạp, dùng thành ngữ 4 chữ và tóm tắt văn bản dài | 5.000 từ tích lũy; 宁可…也不…, thành ngữ 相辅相成 / 迥然不同 | Nghiên cứu học thuật, quản trị chất lượng, triết lý giáo dục | Nghe bài giảng chuyên sâu; Nói tranh luận; Đọc nghị luận dài; Viết tóm tắt & bình luận 150 chữ Hán | `zh-hsk6-academic-rhetoric`: M1 → U1.1 → 宁可…也不… *(đã có)* | Final Assessment HSK 6 (`>= 80%`) |

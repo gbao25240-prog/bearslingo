@@ -17,11 +17,13 @@ from app.models.curriculum import (
     CurriculumLesson,
     CurriculumModule,
     CurriculumUnit,
+    ProficiencyLevel,
     UserCurriculumEnrollment,
     UserCurriculumLessonProgress,
     UserExerciseSubmission,
 )
 from app.models.user import now
+from app.services.ai_tutor import record_exercise_mistakes
 from app.services.gamification import record_learning_event
 from app.services.notifications import notify_lesson_completed
 
@@ -254,6 +256,22 @@ def submit_lesson_exercises(
         )
         if all_lesson_ids and done_count >= len(all_lesson_ids) and enr.completed_at is None:
             enr.completed_at = ts
+
+        # Record any wrong answers into user_learning_mistakes inside a safe savepoint (Part 18 Error Tracking)
+        if correct_count < total:
+            try:
+                lv = db.get(ProficiencyLevel, curriculum.level_id)
+                with db.begin_nested():
+                    record_exercise_mistakes(
+                        db,
+                        user_id=user_id,
+                        language_code=curriculum.language_code,
+                        level_code=lv.code if lv else "A1",
+                        lesson_id=lesson.id,
+                        details=details,
+                    )
+            except Exception:
+                logger.exception("Mistake tracking failed for lesson_id=%s user_id=%s", lesson.id, user_id)
 
         # Safe savepoint integration with Gamification (Part 12) and Notifications (Part 11)
         if newly_completed:

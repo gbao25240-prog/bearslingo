@@ -32,13 +32,14 @@ const LANG_SPEECH: Record<string, string> = {
   es: 'es-ES',
 }
 
-function speakText(text: string, langCode: string) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+function speakText(text: string, langCode: string, rate = 0.9) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false
   window.speechSynthesis.cancel()
   const u = new SpeechSynthesisUtterance(text)
   u.lang = LANG_SPEECH[langCode] ?? 'en-US'
-  u.rate = 0.9
+  u.rate = rate
   window.speechSynthesis.speak(u)
+  return true
 }
 
 function ExerciseRunner({
@@ -605,19 +606,21 @@ export function LessonDetailPage() {
   const [flipped, setFlipped] = useState<Record<string, boolean>>({})
   const [showHint, setShowHint] = useState(false)
   const [showScript, setShowScript] = useState(false)
+  const [audioRate, setAudioRate] = useState(0.9)
+  const [audioError, setAudioError] = useState('')
   const [writingDraft, setWritingDraft] = useState('')
-  const [startedAt] = useState(() => Date.now())
+  const [startedAt, setStartedAt] = useState(() => Date.now())
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     if (!lessonId) return
-    setLoading(true)
+    if (!silent) setLoading(true)
     setError('')
     try {
       setLesson(await api<LessonDetail>(`/curriculum/lessons/${lessonId}`))
     } catch (e) {
       setError((e as Error).message)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [lessonId])
 
@@ -627,7 +630,8 @@ export function LessonDetailPage() {
     setShowHint(false)
     setShowScript(false)
     setWritingDraft('')
-    load()
+    setStartedAt(Date.now())
+    load(false)
   }, [load])
 
   const submit = async (answers: Record<string, unknown>, idempotencyKey: string) => {
@@ -643,7 +647,7 @@ export function LessonDetailPage() {
       })
       setResult(res)
       window.dispatchEvent(new Event('notifications-updated'))
-      await load()
+      await load(true)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -767,12 +771,44 @@ export function LessonDetailPage() {
       {/* Listening */}
       {content.listening && (
         <Card>
-          <h2 className="mb-2 text-xl font-bold">Bài luyện nghe</h2>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-bold">Bài luyện nghe</h2>
+            <span className="rounded-full bg-bg px-2.5 py-0.5 text-xs text-muted">
+              Nguồn phát: Giọng đọc TTS trình duyệt
+            </span>
+          </div>
           {content.listening.speaker_notes && <p className="mb-3 text-sm text-muted">{content.listening.speaker_notes}</p>}
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => speakText(content.listening!.audio_text, langCode)}>🔊 Phát đoạn nghe</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {typeof window !== 'undefined' && 'speechSynthesis' in window ? (
+              <>
+                <Button
+                  onClick={() => {
+                    setAudioError('')
+                    const ok = speakText(content.listening!.audio_text, langCode, audioRate)
+                    if (!ok) setAudioError('Trình duyệt không hỗ trợ phát TTS.')
+                  }}
+                >
+                  🔊 Phát đoạn nghe ({audioRate}x)
+                </Button>
+                <select
+                  aria-label="Tốc độ phát đoạn nghe"
+                  value={audioRate}
+                  onChange={e => setAudioRate(Number(e.target.value))}
+                  className="min-h-10 rounded-xl border border-line bg-surface px-2.5 text-sm"
+                >
+                  <option value={0.75}>0.75x (Chậm)</option>
+                  <option value={0.9}>0.9x (Chuẩn)</option>
+                  <option value={1.0}>1.0x (Tự nhiên)</option>
+                </select>
+              </>
+            ) : (
+              <span className="text-xs text-amber-700 dark:text-amber-300">
+                Trình duyệt hiện không hỗ trợ TTS — hãy mở lời thoại bên dưới để đọc hiểu.
+              </span>
+            )}
             <Button variant="ghost" onClick={() => setShowScript(s => !s)}>{showScript ? 'Ẩn lời thoại' : 'Hiện lời thoại (Transcript)'}</Button>
           </div>
+          {audioError && <p role="alert" className="mt-2 text-xs text-red-600">{audioError}</p>}
           {showScript && content.listening.script && (
             <div className="mt-3 grid gap-1 rounded-xl bg-bg/50 p-3 text-sm">
               {content.listening.script.map(line => <p key={line}>{line}</p>)}

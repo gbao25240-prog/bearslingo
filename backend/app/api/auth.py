@@ -19,7 +19,16 @@ def throttle(request: Request, name: str, maximum: int = 20) -> None:
     ratelimit.limit(f"{name}:{request.client.host}", maximum)
 
 
+def _require_smtp_in_production() -> None:
+    if settings.environment == "production" and not settings.smtp_configured:
+        raise HTTPException(
+            503,
+            "Hệ thống chưa cấu hình máy chủ email (SMTP), tạm thời không thể gửi email xác thực hoặc đặt lại mật khẩu.",
+        )
+
+
 def email_link(db: Session, tasks: BackgroundTasks, user: User, purpose: str) -> None:
+    _require_smtp_in_production()
     raw = new_token()
     page, minutes = ("verify-email", 1440) if purpose == "verify" else ("reset-password", 30)
     db.execute(delete(EmailToken).where(EmailToken.user_id == user.id, EmailToken.purpose == purpose))
@@ -63,6 +72,7 @@ def register(data: Register, request: Request, tasks: BackgroundTasks, db: Sessi
 def resend(data: EmailOnly, request: Request, tasks: BackgroundTasks, db: Session = Depends(get_db)):
     throttle(request, "resend", 5)
     ratelimit.limit(f"mail:{data.email}", 3)
+    _require_smtp_in_production()
     user = db.scalar(select(User).where(User.email == data.email))
     if user and not user.email_verified:
         email_link(db, tasks, user, "verify")
@@ -120,6 +130,7 @@ def logout(response: Response, session: str | None = Cookie(None), db: Session =
 def forgot(data: EmailOnly, request: Request, tasks: BackgroundTasks, db: Session = Depends(get_db)):
     throttle(request, "forgot", 5)
     ratelimit.limit(f"mail:{data.email}", 3)
+    _require_smtp_in_production()
     user = db.scalar(select(User).where(User.email == data.email))
     if user:
         email_link(db, tasks, user, "reset")

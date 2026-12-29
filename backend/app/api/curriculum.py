@@ -787,3 +787,79 @@ def get_user_curriculum_progress(user: User = Depends(current_user), db: Session
             for s in recent_subs
         ],
     }
+
+
+@router.get("/listening")
+def list_listening_lessons(
+    language_code: str | None = Query(None, max_length=8),
+    level_code: str | None = Query(None, max_length=24),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    """List published listening lessons across all 7 languages (never leaks correct_answer)."""
+    seed_if_empty(db)
+    stmt = (
+        select(CurriculumLesson, Curriculum, ProficiencyLevel)
+        .join(CurriculumUnit, CurriculumLesson.unit_id == CurriculumUnit.id)
+        .join(CurriculumModule, CurriculumUnit.module_id == CurriculumModule.id)
+        .join(Curriculum, CurriculumModule.curriculum_id == Curriculum.id)
+        .join(ProficiencyLevel, Curriculum.level_id == ProficiencyLevel.id)
+        .where(
+            Curriculum.status == "published",
+            CurriculumLesson.status == "published",
+            CurriculumLesson.skill_focus == "listening",
+        )
+        .order_by(Curriculum.language_code, ProficiencyLevel.sort_order, CurriculumLesson.id)
+    )
+    if language_code:
+        stmt = stmt.where(Curriculum.language_code == language_code.strip().lower())
+    if level_code:
+        stmt = stmt.where(ProficiencyLevel.code == level_code.strip().upper())
+
+    rows = db.execute(stmt).all()
+    lesson_ids = [r[0].id for r in rows]
+    prog_map = (
+        {
+            p.lesson_id: p
+            for p in db.scalars(
+                select(UserCurriculumLessonProgress).where(
+                    UserCurriculumLessonProgress.user_id == user.id,
+                    UserCurriculumLessonProgress.lesson_id.in_(lesson_ids),
+                )
+            ).all()
+        }
+        if lesson_ids
+        else {}
+    )
+    ex_counts = (
+        dict(
+            db.execute(
+                select(CurriculumExercise.lesson_id, func.count(CurriculumExercise.id))
+                .where(CurriculumExercise.lesson_id.in_(lesson_ids))
+                .group_by(CurriculumExercise.lesson_id)
+            ).all()
+        )
+        if lesson_ids
+        else {}
+    )
+
+    items = []
+    for l_row, c_row, lv_row in rows:
+        listening_meta = (l_row.content or {}).get("listening") or {}
+        p = prog_map.get(l_row.id)
+        items.append({
+            "lesson_id": l_row.id,
+            "slug": l_row.slug,
+            "title": l_row.title,
+            "objective": l_row.objective,
+            "language_code": c_row.language_code,
+            "level_code": lv_row.code,
+            "framework": lv_row.framework,
+            "curriculum_slug": c_row.slug,
+            "audio_source": listening_meta.get("audio_source", "web_speech_tts"),
+            "lang_bcp47": listening_meta.get("lang_bcp47", ""),
+            "exercises_count": ex_counts.get(l_row.id, 0),
+            "status": p.status if p else "not_started",
+            "best_score": p.best_score if p else 0,
+        })
+    return {"total": len(items), "audio_pipeline": "web_speech_tts", "items": items}

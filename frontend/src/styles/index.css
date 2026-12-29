@@ -5,3 +5,7 @@
 body{background:var(--bg);color:var(--ink);font-family:var(--font-sans)}
 h1,h2{font-family:var(--font-display)}
 :focus-visible{outline:3px solid var(--honey);outline-offset:2px}
+@media (max-width:767px){
+  .mobile-nav-scroll{scrollbar-width:none;-ms-overflow-style:none}
+  .mobile-nav-scroll::-webkit-scrollbar{display:none}
+}
