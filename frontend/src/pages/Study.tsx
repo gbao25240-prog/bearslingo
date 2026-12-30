@@ -432,9 +432,9 @@ export default function Study() {
     <div className="grid max-w-5xl gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Học & Ôn tập Từ vựng</h1>
+          <h1 className="text-3xl font-bold">Từ vựng</h1>
           <p className="mt-1 text-sm text-muted">
-            Kho từ vựng thống nhất cho cả 7 ngôn ngữ · Đồng bộ tiến độ SRS & yêu thích với Giáo trình và AI Tutor
+            Ôn các từ đến hạn hoặc tìm từ mới trong kho.
           </p>
         </div>
         {summary && (
@@ -456,7 +456,7 @@ export default function Study() {
       </div>
 
       {/* Primary tabs */}
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Chế độ học từ vựng">
+      <div className="study-tabs" role="tablist" aria-label="Chế độ học từ vựng">
         {TABS.map(t => (
           <Button
             key={t.id}

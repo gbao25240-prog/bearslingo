@@ -2,7 +2,7 @@ import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes,
 import { Link } from 'react-router-dom'
 
 export const Logo = ({ to = '/' }: { to?: string }) => (
-  <Link to={to} className="flex items-center gap-2 font-display text-xl">
+  <Link to={to} className="flex items-center gap-2 font-display text-xl font-extrabold tracking-tight">
     <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
       <g fill="var(--brand)"><circle cx="7" cy="8" r="6"/><circle cx="25" cy="8" r="6"/><circle cx="16" cy="18" r="13"/></g>
       <ellipse cx="16" cy="22" rx="7" ry="5" fill="var(--honey)"/>
@@ -12,12 +12,12 @@ export const Logo = ({ to = '/' }: { to?: string }) => (
   </Link>)
 
 export const buttonClass = (v: 'primary'|'ghost' = 'primary') =>
-  `inline-flex min-h-11 items-center justify-center rounded-xl px-5 font-semibold disabled:opacity-50 ${v === 'primary' ? 'bg-brand text-on-brand' : 'border border-line'}`
+  `action inline-flex min-h-11 items-center justify-center rounded-xl px-5 font-semibold disabled:opacity-50 ${v === 'primary' ? 'bg-brand text-on-brand' : 'border border-line'}`
 export const Button = ({ variant, className = '', type = 'button', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary'|'ghost' }) =>
   <button type={type} className={`${buttonClass(variant)} ${className}`} {...p}/>
 export const Input = ({ label, ...p }: InputHTMLAttributes<HTMLInputElement> & { label: string }) =>
   <label className="grid gap-1 text-sm font-medium">{label}<input className="min-h-11 rounded-xl border border-line bg-surface px-3 text-base" {...p}/></label>
-export const Card = ({ children }: { children: ReactNode }) => <div className="rounded-2xl border border-line bg-surface p-5">{children}</div>
+export const Card = ({ children }: { children: ReactNode }) => <div className="panel rounded-2xl border border-line bg-surface p-5">{children}</div>
 export const Loading = () => <p role="status" className="animate-pulse text-muted">Đang tải…</p>
 export const EmptyState = ({ title, hint }: { title: string; hint: string }) => <Card><h2 className="text-lg">{title}</h2><p className="text-muted">{hint}</p></Card>
 export const Toast = ({ message }: { message: string }) => message ? <div role="status" className="fixed inset-x-4 bottom-4 mx-auto max-w-sm rounded-xl bg-ink p-4 text-bg">{message}</div> : null
