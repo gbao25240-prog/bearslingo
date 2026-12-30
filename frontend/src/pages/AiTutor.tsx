@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Button, Card, EmptyState, Input, Loading } from '../components/ui'
+import { useAuth } from '../hooks/useAuth'
 import { api } from '../services/api'
 import type {
   AiConversation,
@@ -14,11 +16,23 @@ const PRIMARY_MODES: { id: TutorMode; label: string }[] = [
   { id: 'explain', label: 'Giải thích' },
   { id: 'practice', label: 'Luyện tập' },
   { id: 'conversation', label: 'Hội thoại' },
+  { id: 'writing', label: 'Chấm viết' },
   { id: 'correct', label: 'Sửa lỗi' },
   { id: 'vocabulary', label: 'Từ vựng' },
   { id: 'grammar', label: 'Ngữ pháp' },
   { id: 'lesson_assistant', label: 'Trợ lý Bài học' },
 ]
+
+const VALID_QUERY_MODES = new Set<TutorMode>([
+  'explain',
+  'practice',
+  'conversation',
+  'writing',
+  'correct',
+  'vocabulary',
+  'grammar',
+  'lesson_assistant',
+])
 
 const LANG_SPEECH: Record<string, string> = {
   en: 'en-US',
@@ -52,6 +66,8 @@ function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null
 }
 
 export default function AiTutor() {
+  const { user } = useAuth()
+  const [searchParams] = useSearchParams()
   const [status, setStatus] = useState<AiTutorStatus>()
   const [conversations, setConversations] = useState<AiConversation[]>([])
   const [active, setActive] = useState<AiConversationDetail | null>(null)
@@ -59,6 +75,8 @@ export default function AiTutor() {
   const [levelCode, setLevelCode] = useState('A1')
   const [mode, setMode] = useState<TutorMode>('explain')
   const [topic, setTopic] = useState('introductions')
+  const [lessonId, setLessonId] = useState<number | null>(null)
+  const [lessonContextBanner, setLessonContextBanner] = useState('')
   const [input, setInput] = useState('')
   const [vocabWord, setVocabWord] = useState('')
   const [loadingPage, setLoadingPage] = useState(true)
@@ -93,28 +111,83 @@ export default function AiTutor() {
 
   const loadOverview = useCallback(async () => {
     setError('')
+    const qLang = (searchParams.get('lang') || '').trim().toLowerCase()
+    const qLevel = (searchParams.get('level') || '').trim()
+    const qMode = (searchParams.get('mode') || '').trim().toLowerCase()
+    const qTopic = (searchParams.get('topic') || '').trim().slice(0, 100)
+    const rawLessonId = Number(searchParams.get('lessonId') || 0)
+    const qLessonId = Number.isInteger(rawLessonId) && rawLessonId > 0 ? rawLessonId : null
+    const hasQueryContext = Boolean(qLang || qLevel || qMode || qTopic || qLessonId)
+
     try {
-      const [st, list] = await Promise.all([
+      const [initialStatus, list] = await Promise.all([
         api<AiTutorStatus>('/ai-tutor/status?language_code=en&level_code=A1'),
         api<AiConversation[]>('/ai-tutor/conversations'),
       ])
-      setStatus(st)
       setConversations(list)
-      const savedId = Number(sessionStorage.getItem(ACTIVE_CONV_KEY) || 0)
-      if (savedId && list.some(c => c.id === savedId)) {
-        const detail = await api<AiConversationDetail>(`/ai-tutor/conversations/${savedId}`)
-        setActive(detail)
-        setMode(detail.mode)
-        if (detail.language_code) setLanguageCode(detail.language_code)
-        if (detail.level_code) setLevelCode(detail.level_code)
-        if (detail.topic) setTopic(detail.topic)
+
+      if (hasQueryContext) {
+        const langs = initialStatus.languages || []
+        const matchedLang = langs.find(l => l.code.toLowerCase() === qLang) ?? langs.find(l => l.code === 'en')
+        const targetLang = matchedLang?.code || 'en'
+        const matchedLevel =
+          matchedLang?.levels.find(lv => lv.code.toLowerCase() === qLevel.toLowerCase()) ??
+          matchedLang?.levels[0]
+        const targetLevel = matchedLevel?.code || 'A1'
+        const targetMode: TutorMode = VALID_QUERY_MODES.has(qMode as TutorMode)
+          ? (qMode as TutorMode)
+          : qTopic
+            ? 'conversation'
+            : 'explain'
+
+        setLanguageCode(targetLang)
+        setLevelCode(targetLevel)
+        setMode(targetMode)
+        setLessonId(qLessonId)
+        if (qTopic) {
+          setTopic(qTopic)
+          setLessonContextBanner(qTopic)
+        } else {
+          setLessonContextBanner('')
+        }
+        setActive(null)
+        sessionStorage.removeItem(ACTIVE_CONV_KEY)
+
+        if (targetMode === 'writing' && user?.id) {
+          const handoffKey = `bearlingo_ai_writing_handoff_u${user.id}`
+          const handoffText = sessionStorage.getItem(handoffKey)
+          if (handoffText) {
+            setInput(handoffText)
+            sessionStorage.removeItem(handoffKey)
+          }
+        }
+
+        if (targetLang !== 'en' || targetLevel !== 'A1') {
+          const scopedStatus = await api<AiTutorStatus>(
+            `/ai-tutor/status?language_code=${encodeURIComponent(targetLang)}&level_code=${encodeURIComponent(targetLevel)}`
+          )
+          setStatus(scopedStatus)
+        } else {
+          setStatus(initialStatus)
+        }
+      } else {
+        setStatus(initialStatus)
+        const savedId = Number(sessionStorage.getItem(ACTIVE_CONV_KEY) || 0)
+        if (savedId && list.some(c => c.id === savedId)) {
+          const detail = await api<AiConversationDetail>(`/ai-tutor/conversations/${savedId}`)
+          setActive(detail)
+          setMode(detail.mode)
+          if (detail.language_code) setLanguageCode(detail.language_code)
+          if (detail.level_code) setLevelCode(detail.level_code)
+          if (detail.topic) setTopic(detail.topic)
+        }
       }
     } catch (e) {
       setError((e as Error).message)
     } finally {
       setLoadingPage(false)
     }
-  }, [])
+  }, [searchParams, user?.id])
 
   useEffect(() => {
     loadOverview()
@@ -129,6 +202,7 @@ export default function AiTutor() {
     const langObj = status?.languages?.find(l => l.code === nextLang)
     const firstLevel = langObj?.levels[0]?.code || 'A1'
     setLevelCode(firstLevel)
+    setLessonId(null)
     setActive(null)
     sessionStorage.removeItem(ACTIVE_CONV_KEY)
     refreshStatus(nextLang, firstLevel)
@@ -136,6 +210,7 @@ export default function AiTutor() {
 
   const handleLevelChange = (nextLevel: string) => {
     setLevelCode(nextLevel)
+    setLessonId(null)
     setActive(null)
     sessionStorage.removeItem(ACTIVE_CONV_KEY)
     refreshStatus(languageCode, nextLevel)
@@ -239,11 +314,13 @@ export default function AiTutor() {
     setMode(targetMode)
     if (targetMode === 'conversation' && targetTopic) setTopic(targetTopic)
     try {
+      const effectiveTopic = (targetMode === 'conversation' ? targetTopic || topic : targetTopic).trim().slice(0, 100)
       const created = await api<AiConversation>('/ai-tutor/conversations', 'POST', {
         mode: targetMode,
-        topic: targetMode === 'conversation' ? targetTopic || topic : targetTopic,
+        topic: effectiveTopic,
         language_code: languageCode,
         level_code: levelCode,
+        ...(lessonId ? { lesson_id: lessonId } : {}),
       })
       setConversations(prev => [created, ...prev])
       setActive({ ...created, messages: [] })
@@ -494,10 +571,29 @@ export default function AiTutor() {
               onChange={e => setTopic(e.target.value)}
               className="min-h-9 rounded-xl border border-line bg-surface px-3 text-sm"
             >
+              {topic && !status.conversation_topics.some(t => t.id === topic) && (
+                <option value={topic}>Chủ đề bài học: {topic}</option>
+              )}
               {status.conversation_topics.map(t => (
                 <option key={t.id} value={t.id}>{t.label}</option>
               ))}
             </select>
+          </div>
+        )}
+
+        {/* Lesson context handoff banner */}
+        {lessonContextBanner && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand/30 bg-brand/5 px-3 py-2 text-xs">
+            <span>
+              <strong className="text-brand">Chuyển tiếp từ bài học:</strong> {lessonContextBanner} ({languageCode.toUpperCase()} · {levelCode})
+            </span>
+            <button
+              type="button"
+              onClick={() => setLessonContextBanner('')}
+              className="text-muted underline hover:text-ink"
+            >
+              Ẩn
+            </button>
           </div>
         )}
 

@@ -132,16 +132,119 @@ export interface LessonDetail {
   objective: string
   estimated_minutes: number
   content: {
-    vocabulary?: Array<{ word: string; reading?: string; pos?: string; meaning: string; example?: string; example_vi?: string }>
-    grammar?: Array<{ title: string; formula?: string; usage?: string; examples?: string[]; common_mistakes?: string[] }>
-    reading?: { passage: string; translation_hint?: string }
-    listening?: { audio_text: string; script?: string[]; speaker_notes?: string }
-    speaking?: { topic: string; prompts?: string[]; sample_dialogue?: string[]; tips?: string }
-    writing?: { prompt: string; instructions?: string; sample_answer?: string; rubric?: string[] }
+    learning_objectives?: string[]
+    introduction?: string
+    vocabulary?: Array<{
+      word: string
+      reading?: string
+      pos?: string
+      meaning: string
+      example?: string
+      example_vi?: string
+      collocations?: string[]
+      context?: string
+      common_mistake?: string
+      confusable_with?: string
+    }>
+    grammar?: Array<{
+      title: string
+      formula?: string
+      explanation?: string
+      conditions?: string
+      affirmative?: string | string[]
+      negative?: string | string[]
+      question?: string | string[]
+      comparison?: string
+      usage?: string
+      examples?: string[]
+      common_mistakes?: string[]
+    }>
+    reading?: {
+      title?: string
+      context?: string
+      text?: string
+      passage?: string
+      translation?: string
+      translation_hint?: string
+      key_vocabulary?: Array<{ word: string; meaning: string }>
+      vocabulary_highlights?: string[]
+      strategy_tips?: string[]
+      comprehension_questions?: string[]
+    }
+    listening?: {
+      audio_status?: 'tts_only' | 'studio_audio' | string
+      audio_source?: string
+      audio_notice?: string
+      audio_note?: string
+      playback_speed_hint?: string
+      scenario?: string
+      transcript?: string
+      transcript_vi?: string
+      audio_text?: string
+      script?: string[]
+      speaker_notes?: string
+      key_expressions?: string[]
+      key_phrases?: string[]
+      listening_strategy?: string
+    }
+    speaking?: {
+      topic: string
+      scenario?: string
+      situation?: string
+      objective?: string
+      useful_phrases?: string[]
+      useful_expressions?: string[]
+      prompts?: string[]
+      sample_dialogue?: string[]
+      guided_task?: string
+      independent_task?: string
+      evaluation_criteria?: string[]
+      pronunciation_focus?: string
+      tips?: string
+    }
+    writing?: {
+      task?: string
+      prompt?: string
+      objective?: string
+      word_count_target?: string
+      instructions?: string
+      structure_guide?: string[]
+      structure?: string[]
+      key_language?: string[]
+      checklist?: string[]
+      sample_answer?: string
+      sample_vi?: string
+      rubric?: string[]
+      common_errors?: string[]
+    }
+    guided_practice?: {
+      title?: string
+      steps?: string[]
+      worked_example?: string
+    }
+    independent_practice?: {
+      title?: string
+      task?: string
+      self_check?: string[]
+    }
+    summary?: string[]
+    knowledge_connection?: {
+      previous?: string
+      next?: string
+    }
   }
-  curriculum: { id: number; slug: string; title: string; language_code: string }
+  curriculum: { id: number; slug: string; title: string; language_code: string; level_code?: string }
   module: { id: number; title: string } | null
   unit: { id: number; title: string } | null
+  navigation?: {
+    prev_lesson: { id: number; slug: string; title: string } | null
+    next_lesson: { id: number; slug: string; title: string } | null
+    lesson_index: number
+    total_lessons_in_curriculum: number
+    unit_id: number | null
+    unit_assessment_count: number
+    is_last_in_unit: boolean
+  }
   progress: {
     status: string
     best_score: number

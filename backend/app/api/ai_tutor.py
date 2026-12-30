@@ -45,6 +45,7 @@ from app.services.ai_tutor import (
     resolve_language_and_level,
     sanitize_ai_output,
     sanitize_user_text,
+    validate_conversation_topic,
 )
 
 router = APIRouter(prefix="/ai-tutor")
@@ -520,8 +521,9 @@ def create_conversation(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
+    is_legacy_a1 = data.language_code is None and data.level_code is None
     # Legacy Part 10 compatibility: if neither language_code nor level_code was sent, enforce A1-only legacy contract
-    if data.language_code is None and data.level_code is None:
+    if is_legacy_a1:
         level = data.cefr_level.strip().upper()
         if level not in SUPPORTED_CEFR_LEVELS:
             raise HTTPException(
@@ -550,17 +552,23 @@ def create_conversation(
         lesson_id=data.lesson_id,
     )
 
-    topic = sanitize_user_text(data.topic, max_length=100)
     if data.mode == "conversation":
-        if topic and topic not in CONVERSATION_TOPICS:
-            raise HTTPException(422, "Chủ đề hội thoại không hợp lệ.")
-        topic = topic or "introductions"
+        try:
+            topic = validate_conversation_topic(
+                data.topic,
+                allow_custom=not is_legacy_a1,
+                has_lesson_binding=lesson_id is not None,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+    else:
+        topic = sanitize_user_text(data.topic, max_length=100)
 
-    default_title = (
-        f"Hội thoại ({lang_code.upper()} {level_code}): {CONVERSATION_TOPICS[topic]['label']}"
-        if data.mode == "conversation" and topic in CONVERSATION_TOPICS
-        else f"Phiên {MODE_META[data.mode]['label']} ({lang_code.upper()} {level_code})"
-    )
+    if data.mode == "conversation":
+        topic_label = CONVERSATION_TOPICS[topic]["label"] if topic in CONVERSATION_TOPICS else topic[:75]
+        default_title = f"Hội thoại ({lang_code.upper()} {level_code}): {topic_label}"
+    else:
+        default_title = f"Phiên {MODE_META[data.mode]['label']} ({lang_code.upper()} {level_code})"
     title = sanitize_user_text(data.title, max_length=120) or default_title
     moment = now()
     conv = AIConversation(

@@ -119,7 +119,7 @@ def test_concurrent_seed_is_race_free_and_preserves_user_progress():
             db.scalar(select(func.count(CurriculumLesson.id))),
             db.scalar(select(func.count(CurriculumExercise.id))),
         )
-        assert counts == (7, 41, 41, 92, 93, 105, 457)
+        assert counts == (7, 41, 41, 106, 136, 378, 1655)
 
         # Create a learner with enrollment + completed lesson progress
         ts = now()
@@ -183,7 +183,7 @@ def test_part18_migration_downgrade_guard_and_backup_verify(monkeypatch, capsys)
         assert "user_learning_mistakes" in report["tables"]
         assert "curriculum_lessons" in report["tables"]
         assert report["tables"]["curricula"] == 41
-        assert report["tables"]["curriculum_lessons"] == 105
+        assert report["tables"]["curriculum_lessons"] == 378
 
     backup_verify_main()
     captured = capsys.readouterr().out

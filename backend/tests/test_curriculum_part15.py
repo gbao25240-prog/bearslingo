@@ -137,7 +137,7 @@ def test_full_learning_flow_grading_idempotency_and_user_isolation():
     mod_id = body["modules"][0]["id"]
     mod_test = alice.get(f"/api/v1/curriculum/modules/{mod_id}/assessment")
     assert mod_test.status_code == 200
-    assert len(mod_test.json()["exercises"]) == 2
+    assert len(mod_test.json()["exercises"]) >= 2
 
     # 7. Check Alice's progress
     prog = alice.get("/api/v1/curriculum/progress").json()

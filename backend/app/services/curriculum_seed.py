@@ -1428,6 +1428,9 @@ def ensure_curriculum_seeded(db: Session) -> dict[str, int]:
     created["exercises"] += exp_created["exercises"]
     audit_fixed = _backfill_part17_quality_and_assessments(db, commit=False)
     created["exercises"] += audit_fixed["exercises"]
+    p19_stats = sync_part19_en_master_curricula(db, commit=False)
+    created["lessons"] += p19_stats["lessons"]
+    created["exercises"] += p19_stats["exercises"]
     db.commit()
     return created
 
@@ -1436,11 +1439,22 @@ def _backfill_part17_quality_and_assessments(db: Session, commit: bool = True) -
     """Idempotently backfill missing Part 15 module assessments and quality_checked flags on validated lessons."""
     from app.services.content_validator import validate_lesson
     from app.services.curriculum_packs import PART15_ASSESSMENT_BACKFILL
+    from app.services.curriculum_packs.part19_en_master import PART19_EN_MASTER_CURRICULA
+    from app.services.curriculum_packs.part20_en_b1_b2 import PART20_EN_B1_B2_MASTER_CURRICULA
+    from app.services.curriculum_packs.part21_en_c1_c2 import PART21_EN_C1_C2_MASTER_CURRICULA
 
+    master_slugs = (
+        set(PART19_EN_MASTER_CURRICULA)
+        | set(PART20_EN_B1_B2_MASTER_CURRICULA)
+        | set(PART21_EN_C1_C2_MASTER_CURRICULA)
+    )
     fixed = {"lessons_checked": 0, "exercises": 0}
 
     # 1. Backfill module assessments defined in PART15_ASSESSMENT_BACKFILL
+    #    (skip curricula managed directly by Part 19/20/21 Master Curricula to guarantee exact idempotency)
     for slug, bf in PART15_ASSESSMENT_BACKFILL.items():
+        if slug in master_slugs:
+            continue
         mod_items = bf.get("module") or []
         if not mod_items:
             continue
@@ -1677,9 +1691,298 @@ def sync_part16_group_expansions(db: Session, commit: bool = True) -> dict[str, 
     return created
 
 
+def _upsert_scoped_exercises(
+    db: Session,
+    existing_rows: list[CurriculumExercise],
+    desired_items: list[dict],
+    *,
+    assessment_scope: str,
+    default_points: int,
+    lesson_id: int | None = None,
+    unit_id: int | None = None,
+    module_id: int | None = None,
+    curriculum_id: int | None = None,
+) -> int:
+    """Idempotently reconcile exercises for a single scope in-place without duplicates."""
+    created_count = 0
+    for idx, item in enumerate(desired_items, start=1):
+        ex_type = item["exercise_type"]
+        prompt = item["prompt"]
+        payload = item.get("payload", {})
+        correct_answer = item.get("correct_answer", {})
+        explanation = item.get("explanation", "")
+        points = item.get("points", default_points)
+
+        if idx - 1 < len(existing_rows):
+            row = existing_rows[idx - 1]
+            if (
+                row.exercise_type != ex_type
+                or row.prompt != prompt
+                or row.payload != payload
+                or row.correct_answer != correct_answer
+                or row.explanation != explanation
+                or row.points != points
+                or row.sort_order != idx
+            ):
+                row.exercise_type = ex_type
+                row.prompt = prompt
+                row.payload = payload
+                row.correct_answer = correct_answer
+                row.explanation = explanation
+                row.points = points
+                row.sort_order = idx
+        else:
+            db.add(
+                CurriculumExercise(
+                    lesson_id=lesson_id,
+                    unit_id=unit_id,
+                    module_id=module_id,
+                    curriculum_id=curriculum_id,
+                    assessment_scope=assessment_scope,
+                    exercise_type=ex_type,
+                    prompt=prompt,
+                    payload=payload,
+                    correct_answer=correct_answer,
+                    explanation=explanation,
+                    points=points,
+                    sort_order=idx,
+                )
+            )
+            created_count += 1
+
+    # Remove only extra obsolete rows if any exist beyond the canonical master spec
+    for extra in existing_rows[len(desired_items) :]:
+        db.delete(extra)
+
+    return created_count
+
+
+def sync_part19_en_master_curricula(db: Session, commit: bool = True) -> dict[str, int]:
+    """Idempotently upgrade English A1-A2 (Part 19), B1-B2 (Part 20), and C1-C2 (Part 21) into 50-lesson Master Curricula.
+
+    - Reuses existing Module, Unit, and Legacy Lesson IDs in-place (preserving 100% of
+      UserCurriculumEnrollment, UserCurriculumLessonProgress, and UserExerciseSubmission).
+    - Safe to run repeatedly under PostgreSQL transaction advisory lock (0 duplicates).
+    - Leaves all other 35 non-English proficiency levels untouched.
+    """
+    if commit:
+        _acquire_seed_xact_lock(db)
+
+    from app.services.curriculum_packs.part19_en_master import PART19_EN_MASTER_CURRICULA
+    from app.services.curriculum_packs.part20_en_b1_b2 import PART20_EN_B1_B2_MASTER_CURRICULA
+    from app.services.curriculum_packs.part21_en_c1_c2 import PART21_EN_C1_C2_MASTER_CURRICULA
+
+    all_master_curricula = {
+        **PART19_EN_MASTER_CURRICULA,
+        **PART20_EN_B1_B2_MASTER_CURRICULA,
+        **PART21_EN_C1_C2_MASTER_CURRICULA,
+    }
+
+    ts = now()
+    stats = {"modules": 0, "units": 0, "lessons": 0, "lessons_updated": 0, "exercises": 0}
+
+    for curr_slug, spec in all_master_curricula.items():
+        curr = db.scalar(select(Curriculum).where(Curriculum.slug == curr_slug))
+        if curr is None:
+            continue
+
+        if curr_slug in PART21_EN_C1_C2_MASTER_CURRICULA:
+            part_label = "Part 21"
+        elif curr_slug in PART20_EN_B1_B2_MASTER_CURRICULA:
+            part_label = "Part 20"
+        else:
+            part_label = "Part 19"
+        curr.title = spec["title"]
+        curr.description = spec["description"]
+        curr.learning_goals = spec["learning_goals"]
+        curr.estimated_hours = spec["estimated_hours"]
+        curr.prerequisites = spec["prerequisites"]
+        curr.status = "published"
+        curr.quality_checked = True
+        curr.quality_notes = f"Validated by {part_label} Master Curriculum quality gate (50 full lessons, 4 skills)."
+        curr.updated_at = ts
+
+        existing_mods = list(
+            db.scalars(
+                select(CurriculumModule)
+                .where(CurriculumModule.curriculum_id == curr.id)
+                .order_by(CurriculumModule.sort_order, CurriculumModule.id)
+            ).all()
+        )
+
+        for m_idx, m_data in enumerate(spec.get("modules", []), start=1):
+            if m_idx - 1 < len(existing_mods):
+                mod = existing_mods[m_idx - 1]
+                mod.title = m_data["title"]
+                mod.description = m_data.get("description", "")
+                mod.objectives = m_data.get("objectives", [])
+                mod.sort_order = m_idx
+                mod.updated_at = ts
+            else:
+                mod = CurriculumModule(
+                    curriculum_id=curr.id,
+                    title=m_data["title"],
+                    description=m_data.get("description", ""),
+                    objectives=m_data.get("objectives", []),
+                    sort_order=m_idx,
+                    created_at=ts,
+                    updated_at=ts,
+                )
+                db.add(mod)
+                db.flush()
+                stats["modules"] += 1
+
+            existing_units = list(
+                db.scalars(
+                    select(CurriculumUnit)
+                    .where(CurriculumUnit.module_id == mod.id)
+                    .order_by(CurriculumUnit.sort_order, CurriculumUnit.id)
+                ).all()
+            )
+
+            for u_idx, u_data in enumerate(m_data.get("units", []), start=1):
+                if u_idx - 1 < len(existing_units):
+                    unit = existing_units[u_idx - 1]
+                    unit.title = u_data["title"]
+                    unit.description = u_data.get("description", "")
+                    unit.sort_order = u_idx
+                else:
+                    unit = CurriculumUnit(
+                        module_id=mod.id,
+                        title=u_data["title"],
+                        description=u_data.get("description", ""),
+                        sort_order=u_idx,
+                    )
+                    db.add(unit)
+                    db.flush()
+                    stats["units"] += 1
+
+                for l_idx, l_data in enumerate(u_data.get("lessons", []), start=1):
+                    lesson_obj = db.scalar(
+                        select(CurriculumLesson).where(CurriculumLesson.slug == l_data["slug"])
+                    )
+                    if lesson_obj is None:
+                        lesson_obj = CurriculumLesson(
+                            unit_id=unit.id,
+                            slug=l_data["slug"],
+                            title=l_data["title"],
+                            skill_focus=l_data.get("skill_focus", "mixed"),
+                            objective=l_data.get("objective", ""),
+                            estimated_minutes=l_data.get("estimated_minutes", 18),
+                            sort_order=l_idx,
+                            content=l_data.get("content", {}),
+                            status="published",
+                            quality_checked=True,
+                            quality_notes=f"Validated by {part_label} Master Curriculum quality gate.",
+                            created_at=ts,
+                            updated_at=ts,
+                        )
+                        db.add(lesson_obj)
+                        db.flush()
+                        stats["lessons"] += 1
+                    else:
+                        lesson_obj.unit_id = unit.id
+                        lesson_obj.title = l_data["title"]
+                        lesson_obj.skill_focus = l_data.get("skill_focus", "mixed")
+                        lesson_obj.objective = l_data.get("objective", "")
+                        lesson_obj.estimated_minutes = l_data.get("estimated_minutes", 18)
+                        lesson_obj.sort_order = l_idx
+                        lesson_obj.content = l_data.get("content", {})
+                        lesson_obj.status = "published"
+                        lesson_obj.quality_checked = True
+                        lesson_obj.quality_notes = f"Validated by {part_label} Master Curriculum quality gate."
+                        lesson_obj.updated_at = ts
+                        stats["lessons_updated"] += 1
+
+                    existing_lesson_ex = list(
+                        db.scalars(
+                            select(CurriculumExercise)
+                            .where(
+                                CurriculumExercise.lesson_id == lesson_obj.id,
+                                CurriculumExercise.assessment_scope == "lesson",
+                            )
+                            .order_by(CurriculumExercise.sort_order, CurriculumExercise.id)
+                        ).all()
+                    )
+                    stats["exercises"] += _upsert_scoped_exercises(
+                        db,
+                        existing_lesson_ex,
+                        l_data.get("exercises", []),
+                        assessment_scope="lesson",
+                        default_points=10,
+                        lesson_id=lesson_obj.id,
+                    )
+
+                existing_unit_ex = list(
+                    db.scalars(
+                        select(CurriculumExercise)
+                        .where(
+                            CurriculumExercise.unit_id == unit.id,
+                            CurriculumExercise.assessment_scope == "unit",
+                        )
+                        .order_by(CurriculumExercise.sort_order, CurriculumExercise.id)
+                    ).all()
+                )
+                stats["exercises"] += _upsert_scoped_exercises(
+                    db,
+                    existing_unit_ex,
+                    u_data.get("unit_assessment", []),
+                    assessment_scope="unit",
+                    default_points=15,
+                    unit_id=unit.id,
+                )
+
+            existing_mod_ex = list(
+                db.scalars(
+                    select(CurriculumExercise)
+                    .where(
+                        CurriculumExercise.module_id == mod.id,
+                        CurriculumExercise.assessment_scope == "module",
+                    )
+                    .order_by(CurriculumExercise.sort_order, CurriculumExercise.id)
+                ).all()
+            )
+            stats["exercises"] += _upsert_scoped_exercises(
+                db,
+                existing_mod_ex,
+                m_data.get("chapter_assessment", []),
+                assessment_scope="module",
+                default_points=15,
+                module_id=mod.id,
+            )
+
+        existing_final_ex = list(
+            db.scalars(
+                select(CurriculumExercise)
+                .where(
+                    CurriculumExercise.curriculum_id == curr.id,
+                    CurriculumExercise.assessment_scope == "final",
+                )
+                .order_by(CurriculumExercise.sort_order, CurriculumExercise.id)
+            ).all()
+        )
+        stats["exercises"] += _upsert_scoped_exercises(
+            db,
+            existing_final_ex,
+            spec.get("final_assessment", []),
+            assessment_scope="final",
+            default_points=20,
+            curriculum_id=curr.id,
+        )
+
+    if commit:
+        db.commit()
+    else:
+        db.flush()
+    return stats
+
+
+sync_en_master_curricula = sync_part19_en_master_curricula
+
+
 def seed_if_empty(db: Session) -> None:
     """Fast check used on startup so already-seeded databases cost a single COUNT(*)."""
     curr_count = db.scalar(select(func.count(Curriculum.id))) or 0
     lesson_count = db.scalar(select(func.count(CurriculumLesson.id))) or 0
-    if curr_count < 41 or lesson_count < 105:
+    if curr_count < 41 or lesson_count < 378:
         ensure_curriculum_seeded(db)

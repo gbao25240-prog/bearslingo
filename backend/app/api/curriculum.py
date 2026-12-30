@@ -514,6 +514,40 @@ def get_lesson_detail(lesson_id: int, user: User = Depends(current_user), db: Se
         .limit(10)
     ).all()
 
+    ordered_lessons = db.execute(
+        select(CurriculumLesson.id, CurriculumLesson.slug, CurriculumLesson.title, CurriculumLesson.unit_id)
+        .join(CurriculumUnit, CurriculumUnit.id == CurriculumLesson.unit_id)
+        .join(CurriculumModule, CurriculumModule.id == CurriculumUnit.module_id)
+        .where(CurriculumModule.curriculum_id == curr.id, CurriculumLesson.status == "published")
+        .order_by(
+            CurriculumModule.sort_order,
+            CurriculumModule.id,
+            CurriculumUnit.sort_order,
+            CurriculumUnit.id,
+            CurriculumLesson.sort_order,
+            CurriculumLesson.id,
+        )
+    ).all()
+
+    cur_idx = next((i for i, row in enumerate(ordered_lessons) if row.id == lesson.id), 0)
+    prev_row = ordered_lessons[cur_idx - 1] if cur_idx > 0 else None
+    next_row = ordered_lessons[cur_idx + 1] if cur_idx + 1 < len(ordered_lessons) else None
+    is_last_in_unit = (next_row is None) or (next_row.unit_id != lesson.unit_id)
+    unit_assessment_count = (
+        db.scalar(
+            select(func.count(CurriculumExercise.id)).where(
+                CurriculumExercise.unit_id == unit.id,
+                CurriculumExercise.assessment_scope == "unit",
+            )
+        )
+        or 0
+        if unit
+        else 0
+    )
+
+    level = db.get(ProficiencyLevel, curr.level_id) if curr else None
+    attempt_seed = prog.attempts_count if prog else 0
+
     return {
         "id": lesson.id,
         "slug": lesson.slug,
@@ -522,9 +556,24 @@ def get_lesson_detail(lesson_id: int, user: User = Depends(current_user), db: Se
         "objective": lesson.objective,
         "estimated_minutes": lesson.estimated_minutes,
         "content": lesson.content or {},
-        "curriculum": {"id": curr.id, "slug": curr.slug, "title": curr.title, "language_code": curr.language_code},
+        "curriculum": {
+            "id": curr.id,
+            "slug": curr.slug,
+            "title": curr.title,
+            "language_code": curr.language_code,
+            "level_code": level.code if level else "",
+        },
         "module": {"id": module.id, "title": module.title} if module else None,
         "unit": {"id": unit.id, "title": unit.title} if unit else None,
+        "navigation": {
+            "prev_lesson": {"id": prev_row.id, "slug": prev_row.slug, "title": prev_row.title} if prev_row else None,
+            "next_lesson": {"id": next_row.id, "slug": next_row.slug, "title": next_row.title} if next_row else None,
+            "lesson_index": cur_idx + 1,
+            "total_lessons_in_curriculum": len(ordered_lessons),
+            "unit_id": unit.id if unit else None,
+            "unit_assessment_count": unit_assessment_count,
+            "is_last_in_unit": is_last_in_unit,
+        },
         "progress": {
             "status": prog.status if prog else "not_started",
             "best_score": prog.best_score if prog else 0,
@@ -532,7 +581,7 @@ def get_lesson_detail(lesson_id: int, user: User = Depends(current_user), db: Se
             "time_spent_seconds": prog.time_spent_seconds if prog else 0,
             "completed_at": prog.completed_at.isoformat() if prog and prog.completed_at else None,
         },
-        "exercises": [serialize_exercise_for_learner(ex) for ex in exercises],
+        "exercises": [serialize_exercise_for_learner(ex, user_id=user.id, attempt_seed=attempt_seed) for ex in exercises],
         "recent_submissions": [
             {
                 "id": h.id,
@@ -591,9 +640,18 @@ def get_module_assessment(module_id: int, user: User = Depends(current_user), db
         .order_by(UserExerciseSubmission.submitted_at.desc())
         .limit(5)
     ).all()
+    mod_attempts = (
+        db.scalar(
+            select(func.count(UserExerciseSubmission.id)).where(
+                UserExerciseSubmission.user_id == user.id,
+                UserExerciseSubmission.module_id == module.id,
+            )
+        )
+        or 0
+    )
     return {
         "module": {"id": module.id, "title": module.title, "curriculum_id": curr.id, "curriculum_slug": curr.slug},
-        "exercises": [serialize_exercise_for_learner(ex) for ex in exercises],
+        "exercises": [serialize_exercise_for_learner(ex, user_id=user.id, attempt_seed=mod_attempts) for ex in exercises],
         "recent_submissions": [
             {
                 "id": h.id,
@@ -644,9 +702,18 @@ def get_unit_assessment(unit_id: int, user: User = Depends(current_user), db: Se
         .where(CurriculumExercise.unit_id == unit.id, CurriculumExercise.assessment_scope == "unit")
         .order_by(CurriculumExercise.sort_order, CurriculumExercise.id)
     ).all()
+    unit_attempts = (
+        db.scalar(
+            select(func.count(UserExerciseSubmission.id)).where(
+                UserExerciseSubmission.user_id == user.id,
+                UserExerciseSubmission.unit_id == unit.id,
+            )
+        )
+        or 0
+    )
     return {
         "unit": {"id": unit.id, "title": unit.title, "curriculum_id": curr.id, "curriculum_slug": curr.slug},
-        "exercises": [serialize_exercise_for_learner(ex) for ex in exercises],
+        "exercises": [serialize_exercise_for_learner(ex, user_id=user.id, attempt_seed=unit_attempts) for ex in exercises],
     }
 
 
@@ -680,9 +747,21 @@ def get_final_assessment(curriculum_id: int, user: User = Depends(current_user),
         .where(CurriculumExercise.curriculum_id == curr.id, CurriculumExercise.assessment_scope == "final")
         .order_by(CurriculumExercise.sort_order, CurriculumExercise.id)
     ).all()
+    final_attempts = (
+        db.scalar(
+            select(func.count(UserExerciseSubmission.id)).where(
+                UserExerciseSubmission.user_id == user.id,
+                UserExerciseSubmission.curriculum_id == curr.id,
+                UserExerciseSubmission.lesson_id.is_(None),
+                UserExerciseSubmission.unit_id.is_(None),
+                UserExerciseSubmission.module_id.is_(None),
+            )
+        )
+        or 0
+    )
     return {
         "curriculum": {"id": curr.id, "slug": curr.slug, "title": curr.title},
-        "exercises": [serialize_exercise_for_learner(ex) for ex in exercises],
+        "exercises": [serialize_exercise_for_learner(ex, user_id=user.id, attempt_seed=final_attempts) for ex in exercises],
     }
 
 

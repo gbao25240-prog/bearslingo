@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import random
 import re
+import unicodedata
 from typing import Any
 
 from fastapi import HTTPException
@@ -32,9 +35,120 @@ logger = logging.getLogger("bearlingo.curriculum")
 PASSING_SCORE_PERCENT = 70
 
 
+MCQ_EXERCISE_TYPES = frozenset({
+    "multiple_choice",
+    "reading_comprehension",
+    "listening_comprehension",
+    "vocabulary_practice",
+    "grammar_practice",
+})
+
+_APOSTROPHE_TRANS = str.maketrans({
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u201b": "'",
+    "\u02bc": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+})
+
+
 def _norm_text(value: Any) -> str:
-    text = str(value or "").strip().lower()
-    return re.sub(r"\s+", " ", text)
+    """Unicode-safe text normalization: NFKC, typographic apostrophes/quotes, lowercase & whitespace collapse."""
+    raw = unicodedata.normalize("NFKC", str(value or "")).translate(_APOSTROPHE_TRANS)
+    return re.sub(r"\s+", " ", raw.strip().lower())
+
+
+def _strip_outer_sentence_punct(text: str) -> str:
+    """Strip harmless trailing sentence punctuation without mangling internal apostrophes/hyphens."""
+    return re.sub(r"[.!?。？！]+$", "", text).strip()
+
+
+def _norm_multi_blank(text: str) -> str:
+    """Normalize common multi-blank delimiters (comma, slash, semicolon) to a single space."""
+    cleaned = _strip_outer_sentence_punct(_norm_text(text))
+    cleaned = re.sub(r"\s*[,;/]\s*", " ", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _is_predictable_order(candidate: list[str], target: list[str]) -> bool:
+    """Return True if candidate is identical to target, reversed, or any cyclic shift (for len >= 3)."""
+    n = len(target)
+    if n <= 1:
+        return False
+    if candidate == target:
+        return True
+    if n >= 3:
+        if candidate == list(reversed(target)):
+            return True
+        for k in range(1, n):
+            if candidate == target[k:] + target[:k]:
+                return True
+    return False
+
+
+def _deterministic_rng(namespace: str, exercise_id: int, user_id: int | None, attempt_seed: int) -> random.Random:
+    digest = hashlib.sha256(f"bearlingo:{namespace}:v1:{exercise_id}:{user_id or 0}:{attempt_seed}".encode("utf-8")).digest()
+    return random.Random(int.from_bytes(digest[:16], "big"))
+
+
+def permute_mcq_options(
+    options: list[str],
+    *,
+    exercise_id: int,
+    user_id: int | None = None,
+    attempt_seed: int = 0,
+) -> list[str]:
+    """Return a safely shuffled copy of MCQ options without mutating canonical data."""
+    if len(options) <= 1:
+        return list(options)
+    shuffled = list(options)
+    rng = _deterministic_rng("mcq", exercise_id, user_id, attempt_seed)
+    rng.shuffle(shuffled)
+    return shuffled
+
+
+def permute_sentence_tokens(
+    words: list[str],
+    canonical_order: list[str] | None = None,
+    *,
+    exercise_id: int,
+    user_id: int | None = None,
+    attempt_seed: int = 0,
+) -> list[str]:
+    """Return a non-cyclic, non-identity permutation of sentence tokens for display."""
+    target = list(canonical_order) if canonical_order else list(words)
+    if len(target) <= 1:
+        return list(target)
+    rng = _deterministic_rng("so", exercise_id, user_id, attempt_seed)
+    # Try Fisher-Yates up to 32 times to avoid identity, reverse, and cyclic rotations
+    for _ in range(32):
+        cand = list(target)
+        rng.shuffle(cand)
+        if not _is_predictable_order(cand, target):
+            return cand
+    # Deterministic non-cyclic fallback for very short or degenerate repeated-token arrays
+    cand = list(target)
+    if len(cand) >= 4:
+        cand[0], cand[2] = cand[2], cand[0]
+        cand[1], cand[-1] = cand[-1], cand[1]
+    elif len(cand) >= 2:
+        cand[0], cand[1] = cand[1], cand[0]
+    return cand
+
+
+def _strip_display_terminal_punct(tokens: list[str]) -> list[str]:
+    """Remove trailing sentence-end punctuation from displayed ordering tiles so last tile isn't trivially given away."""
+    out: list[str] = []
+    for tok in tokens:
+        s = str(tok)
+        stripped = re.sub(r"[.!?。？！]+$", "", s)
+        out.append(stripped if stripped else s)
+    return out
+
+
+def _norm_so_token(tok: Any) -> str:
+    return _strip_outer_sentence_punct(_norm_text(tok))
 
 
 def grade_exercise(ex: CurriculumExercise, submitted: Any) -> tuple[bool, Any]:
@@ -44,12 +158,16 @@ def grade_exercise(ex: CurriculumExercise, submitted: Any) -> tuple[bool, Any]:
 
     if ex_type == "sentence_ordering":
         target_order = [str(w).strip() for w in expected.get("order", [])]
+        target_norm = [_norm_so_token(w) for w in target_order]
+        display_ans = " ".join(target_order)
         if isinstance(submitted, list):
-            got = [str(w).strip() for w in submitted]
-            return got == target_order, " ".join(target_order)
+            got_norm = [_norm_so_token(w) for w in submitted]
+            if got_norm == target_norm:
+                return True, display_ans
+            return False, display_ans
         if isinstance(submitted, str):
-            return _norm_text(submitted) == _norm_text(" ".join(target_order)), " ".join(target_order)
-        return False, " ".join(target_order)
+            return _strip_outer_sentence_punct(_norm_text(submitted)) == _strip_outer_sentence_punct(_norm_text(display_ans)), display_ans
+        return False, display_ans
 
     if ex_type == "matching":
         target_pairs: dict[str, str] = {str(k).strip(): str(v).strip() for k, v in (expected.get("pairs") or {}).items()}
@@ -66,7 +184,27 @@ def grade_exercise(ex: CurriculumExercise, submitted: Any) -> tuple[bool, Any]:
         got_bool = _norm_text("true" if submitted is True else "false" if submitted is False else submitted)
         return got_bool == target_bool, target_bool
 
-    # multiple_choice, fill_blank, reading_comprehension, listening_comprehension, vocabulary_practice, grammar_practice
+    if ex_type == "fill_blank":
+        accepted = expected.get("accepted")
+        candidates = [str(a) for a in accepted] if isinstance(accepted, list) and accepted else [str(expected.get("value", ""))]
+        sub_norm = _norm_text(submitted)
+        if not sub_norm:
+            return False, candidates[0]
+        is_multi_blank = len(re.findall(r"_{2,}", ex.prompt or "")) >= 2 or any("/" in c for c in candidates)
+        sub_stripped = _strip_outer_sentence_punct(sub_norm)
+        sub_multi = _norm_multi_blank(sub_norm) if is_multi_blank else ""
+        for cand in candidates:
+            c_norm = _norm_text(cand)
+            if sub_norm == c_norm:
+                return True, candidates[0]
+            # Allow harmless trailing period/!/? only when expected does not require it
+            if c_norm and not re.search(r"[.!?。？！]$", c_norm) and sub_stripped == c_norm:
+                return True, candidates[0]
+            if is_multi_blank and sub_multi == _norm_multi_blank(c_norm):
+                return True, candidates[0]
+        return False, candidates[0]
+
+    # multiple_choice, reading_comprehension, listening_comprehension, vocabulary_practice, grammar_practice
     accepted = expected.get("accepted")
     if isinstance(accepted, list) and accepted:
         is_ok = any(_norm_text(submitted) == _norm_text(a) for a in accepted)
@@ -75,13 +213,39 @@ def grade_exercise(ex: CurriculumExercise, submitted: Any) -> tuple[bool, Any]:
     return _norm_text(submitted) == _norm_text(target_val), target_val
 
 
-def serialize_exercise_for_learner(ex: CurriculumExercise) -> dict:
-    """Return exercise prompt & payload without leaking correct_answer."""
+def serialize_exercise_for_learner(
+    ex: CurriculumExercise,
+    *,
+    user_id: int | None = None,
+    attempt_seed: int = 0,
+) -> dict:
+    """Return exercise prompt & safely permuted payload without mutating DB or leaking correct_answer."""
+    payload = dict(ex.payload or {})
+    if ex.exercise_type in MCQ_EXERCISE_TYPES and isinstance(payload.get("options"), list):
+        payload["options"] = permute_mcq_options(
+            [str(o) for o in payload["options"]],
+            exercise_id=ex.id,
+            user_id=user_id,
+            attempt_seed=attempt_seed,
+        )
+    elif ex.exercise_type == "sentence_ordering":
+        canonical_order = (ex.correct_answer or {}).get("order")
+        raw_words = payload.get("words") if isinstance(payload.get("words"), list) else canonical_order
+        if isinstance(raw_words, list) and raw_words:
+            permuted = permute_sentence_tokens(
+                [str(w) for w in raw_words],
+                [str(w) for w in canonical_order] if isinstance(canonical_order, list) else None,
+                exercise_id=ex.id,
+                user_id=user_id,
+                attempt_seed=attempt_seed,
+            )
+            payload["words"] = _strip_display_terminal_punct(permuted)
+
     return {
         "id": ex.id,
         "exercise_type": ex.exercise_type,
         "prompt": ex.prompt,
-        "payload": ex.payload or {},
+        "payload": payload,
         "points": ex.points,
         "sort_order": ex.sort_order,
     }

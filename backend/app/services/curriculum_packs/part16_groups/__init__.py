@@ -39,3 +39,14 @@ for _l_slug, _l_spec in PART18_LISTENING_EXPANSION.items():
         }
     else:
         ALL_PART16_GROUP_EXPANSIONS[_l_slug] = _l_spec
+
+# Curricula promoted to full 50-lesson Master Curricula (Part 19 A1-A2, Part 20 B1-B2,
+# and Part 21 C1-C2) are managed directly by `sync_part19_en_master_curricula` so Part 16
+# legacy modules are not re-inserted during normal seeding.
+for _promoted_slug in (
+    "en-b1-work-opinions",
+    "en-b2-argumentation",
+    "en-c1-nuanced-discourse",
+    "en-c2-rhetoric-precision",
+):
+    ALL_PART16_GROUP_EXPANSIONS.pop(_promoted_slug, None)

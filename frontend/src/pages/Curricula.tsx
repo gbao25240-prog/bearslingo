@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, EmptyState, Loading, buttonClass } from '../components/ui'
+import { useAuth } from '../hooks/useAuth'
 import { api } from '../services/api'
 import type {
   CurriculumDetail,
@@ -42,6 +43,16 @@ function speakText(text: string, langCode: string, rate = 0.9) {
   return true
 }
 
+function formatExpectedAnswer(expected: unknown): string {
+  if (Array.isArray(expected)) return expected.map(String).join(' ')
+  if (expected && typeof expected === 'object') {
+    return Object.entries(expected as Record<string, unknown>)
+      .map(([k, v]) => `${k} → ${String(v)}`)
+      .join(' · ')
+  }
+  return String(expected ?? '')
+}
+
 function ExerciseRunner({
   exercises,
   onSubmit,
@@ -56,12 +67,19 @@ function ExerciseRunner({
   onRetry: () => void
 }) {
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
+  const [pickedOrderIndices, setPickedOrderIndices] = useState<Record<number, number[]>>({})
   const [attemptKey, setAttemptKey] = useState(() => `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
 
   const setAns = (id: number, val: unknown) => setAnswers(prev => ({ ...prev, [String(id)]: val }))
 
+  const updateOrderIndices = (id: number, words: string[], nextIndices: number[]) => {
+    setPickedOrderIndices(prev => ({ ...prev, [id]: nextIndices }))
+    setAns(id, nextIndices.map(i => words[i]))
+  }
+
   const handleReset = () => {
     setAnswers({})
+    setPickedOrderIndices({})
     setAttemptKey(`att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
     onRetry()
   }
@@ -149,41 +167,63 @@ function ExerciseRunner({
             )}
 
             {/* Sentence ordering */}
-            {ex.exercise_type === 'sentence_ordering' && words.length > 0 && (
-              <div className="grid gap-3">
-                <div className="min-h-12 rounded-xl border border-dashed border-line bg-bg/40 p-3 font-medium">
-                  {Array.isArray(current) && current.length > 0 ? (current as string[]).join(' ') : <span className="text-muted">Bấm các từ bên dưới theo đúng thứ tự...</span>}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {words.map((w, wIdx) => {
-                    const picked = Array.isArray(current) ? (current as string[]) : []
-                    const totalAvailable = words.filter(x => x === w).length
-                    const usedCount = picked.filter(x => x === w).length
-                    const used = usedCount >= totalAvailable
-                    return (
+            {ex.exercise_type === 'sentence_ordering' && words.length > 0 && (() => {
+              const selectedIdx = pickedOrderIndices[ex.id] ?? []
+              return (
+                <div className="grid gap-3">
+                  <div className="flex min-h-12 flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-line bg-bg/40 p-3 font-medium">
+                    {selectedIdx.length > 0 ? (
+                      selectedIdx.map((wordIdx, pos) => (
+                        <button
+                          key={`picked-${wordIdx}-${pos}`}
+                          type="button"
+                          disabled={!!result}
+                          onClick={() =>
+                            updateOrderIndices(
+                              ex.id,
+                              words,
+                              selectedIdx.filter((_, idxPos) => idxPos !== pos)
+                            )
+                          }
+                          title={result ? undefined : 'Bấm để bỏ từ này'}
+                          className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-brand/40 bg-brand/10 px-2.5 py-1 text-sm font-medium text-brand disabled:opacity-80"
+                        >
+                          <span>{words[wordIdx]}</span>
+                          {!result && <span aria-hidden="true" className="text-xs opacity-70">×</span>}
+                        </button>
+                      ))
+                    ) : (
+                      <span className="text-muted">Bấm các từ bên dưới theo đúng thứ tự...</span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {words.map((w, wIdx) => {
+                      const used = selectedIdx.includes(wIdx)
+                      return (
+                        <button
+                          key={`${w}-${wIdx}`}
+                          type="button"
+                          disabled={!!result || used}
+                          onClick={() => updateOrderIndices(ex.id, words, [...selectedIdx, wIdx])}
+                          className="min-h-10 rounded-lg border border-line px-3 text-sm font-medium transition hover:border-brand disabled:opacity-40"
+                        >
+                          {w}
+                        </button>
+                      )
+                    })}
+                    {!result && selectedIdx.length > 0 && (
                       <button
-                        key={`${w}-${wIdx}`}
                         type="button"
-                        disabled={!!result || used}
-                        onClick={() => setAns(ex.id, [...picked, w])}
-                        className="min-h-10 rounded-lg border border-line px-3 text-sm font-medium disabled:opacity-40"
+                        onClick={() => updateOrderIndices(ex.id, words, [])}
+                        className="min-h-10 rounded-lg border border-line px-3 text-sm text-muted hover:border-brand"
                       >
-                        {w}
+                        Xóa chọn lại
                       </button>
-                    )
-                  })}
-                  {!result && Array.isArray(current) && current.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setAns(ex.id, [])}
-                      className="min-h-10 rounded-lg border border-line px-3 text-sm text-muted"
-                    >
-                      Xóa chọn lại
-                    </button>
-                  )}
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              )
+            })()}
 
             {/* Matching */}
             {ex.exercise_type === 'matching' && left.length > 0 && (
@@ -213,7 +253,7 @@ function ExerciseRunner({
             {feedback && (
               <div className={`mt-3 rounded-xl p-3 text-sm ${feedback.correct ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-red-500/10 text-red-700 dark:text-red-300'}`}>
                 <p className="font-semibold">
-                  {feedback.correct ? '✓ Chính xác!' : `✕ Chưa đúng. Đáp án: ${typeof feedback.expected === 'object' ? JSON.stringify(feedback.expected) : String(feedback.expected)}`}
+                  {feedback.correct ? '✓ Chính xác!' : `✕ Chưa đúng. Đáp án: ${formatExpectedAnswer(feedback.expected)}`}
                 </p>
                 {feedback.explanation && <p className="mt-1 opacity-90">{feedback.explanation}</p>}
               </div>
@@ -451,13 +491,25 @@ export function CurriculumDetailPage() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [expandedModules, setExpandedModules] = useState<Record<number, boolean>>({})
+  const [skillFilter, setSkillFilter] = useState<string>('all')
 
   const load = useCallback(async () => {
     if (!slug) return
     setLoading(true)
     setError('')
     try {
-      setData(await api<CurriculumDetail>(`/curriculum/curricula/${slug}`))
+      const res = await api<CurriculumDetail>(`/curriculum/curricula/${slug}`)
+      setData(res)
+      // Expand first incomplete module (or all modules when curriculum has <= 2 modules)
+      const initExpanded: Record<number, boolean> = {}
+      if (res.modules.length <= 2) {
+        res.modules.forEach(m => { initExpanded[m.id] = true })
+      } else {
+        const firstActive = res.modules.find(m => m.completed_lessons < m.total_lessons) ?? res.modules[0]
+        if (firstActive) initExpanded[firstActive.id] = true
+      }
+      setExpandedModules(initExpanded)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -480,8 +532,22 @@ export function CurriculumDetailPage() {
     }
   }
 
+  const toggleModule = (modId: number) =>
+    setExpandedModules(prev => ({ ...prev, [modId]: !prev[modId] }))
+
+  const setAllModules = (open: boolean) => {
+    if (!data) return
+    const next: Record<number, boolean> = {}
+    data.modules.forEach(m => { next[m.id] = open })
+    setExpandedModules(next)
+  }
+
   if (loading) return <Loading />
   if (error || !data) return <div className="grid gap-3"><p role="alert" className="text-red-600">{error || 'Không tìm thấy giáo trình.'}</p><Link to="/curricula" className={buttonClass('ghost')}>← Về thư viện giáo trình</Link></div>
+
+  const allSkills = Array.from(
+    new Set(data.modules.flatMap(m => m.units.flatMap(u => u.lessons.map(l => l.skill_focus))))
+  )
 
   return (
     <div className="grid max-w-4xl gap-5">
@@ -509,7 +575,7 @@ export function CurriculumDetailPage() {
 
         <div className="mt-4">
           <div className="mb-1 flex justify-between text-sm">
-            <span>Tiến độ tổng thể: {data.completed_lessons}/{data.total_lessons} bài</span>
+            <span>Tiến độ tổng thể: {data.completed_lessons}/{data.total_lessons} bài · {data.modules.length} chương</span>
             <span className="font-semibold">{data.progress_percent}%</span>
           </div>
           <progress className="w-full accent-[var(--brand)]" value={data.completed_lessons} max={Math.max(data.total_lessons, 1)} />
@@ -525,61 +591,135 @@ export function CurriculumDetailPage() {
         )}
       </Card>
 
-      {data.modules.map(mod => (
-        <Card key={mod.id}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-xl font-bold">{mod.title}</h2>
-              {mod.description && <p className="text-sm text-muted">{mod.description}</p>}
-            </div>
-            <span className="text-sm font-semibold text-brand">{mod.completed_lessons}/{mod.total_lessons} bài ({mod.progress_percent}%)</span>
-          </div>
-          <progress className="my-3 w-full accent-[var(--brand)]" value={mod.completed_lessons} max={Math.max(mod.total_lessons, 1)} />
-
-          <div className="grid gap-4">
-            {mod.units.map(u => (
-              <div key={u.id} className="grid gap-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">{u.title}</h3>
-                  {(u.unit_assessment_count ?? 0) > 0 && (
-                    <Link to={`/curricula/unit/${u.id}/assessment`} className="text-xs font-semibold text-brand underline">
-                      Kiểm tra Unit ({u.unit_assessment_count} câu) →
-                    </Link>
-                  )}
-                </div>
-                {u.lessons.map(lesson => (
-                  <div key={lesson.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-bg/40 p-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold">{lesson.title}</span>
-                        <span className="rounded-full bg-surface px-2 py-0.5 text-xs text-muted">
-                          {SKILL_LABELS[lesson.skill_focus] ?? lesson.skill_focus}
-                        </span>
-                        {lesson.status === 'completed' && (
-                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                            ✓ Đã xong ({lesson.best_score}%)
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-xs text-muted">{lesson.objective} · ~{lesson.estimated_minutes} phút · {lesson.exercises_count} bài tập</p>
-                    </div>
-                    <Link to={`/curricula/lesson/${lesson.id}`} className={buttonClass(lesson.status === 'completed' ? 'ghost' : 'primary')}>
-                      {lesson.status === 'completed' ? 'Ôn tập' : 'Học bài'}
-                    </Link>
-                  </div>
-                ))}
-              </div>
+      {/* Filter & Expand/Collapse toolbar for multi-module curricula */}
+      {data.modules.length > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSkillFilter('all')}
+              className={`min-h-9 rounded-full border px-3 text-xs font-medium transition ${
+                skillFilter === 'all' ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface hover:border-brand'
+              }`}
+            >
+              Tất cả ({data.total_lessons})
+            </button>
+            {allSkills.map(sk => (
+              <button
+                key={sk}
+                type="button"
+                onClick={() => setSkillFilter(sk)}
+                className={`min-h-9 rounded-full border px-3 text-xs font-medium transition ${
+                  skillFilter === sk ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface hover:border-brand'
+                }`}
+              >
+                {SKILL_LABELS[sk] ?? sk}
+              </button>
             ))}
           </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setAllModules(true)} className="text-xs font-medium text-brand underline">
+              Mở tất cả chương
+            </button>
+            <span className="text-xs text-muted">·</span>
+            <button type="button" onClick={() => setAllModules(false)} className="text-xs font-medium text-muted underline">
+              Thu gọn
+            </button>
+          </div>
+        </div>
+      )}
 
-          {mod.assessment_questions_count > 0 && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-              <span className="text-sm font-medium">Bài kiểm tra chương ({mod.assessment_questions_count} câu hỏi)</span>
-              <Link to={`/curricula/module/${mod.id}/assessment`} className={buttonClass('ghost')}>Làm kiểm tra chương</Link>
-            </div>
-          )}
-        </Card>
-      ))}
+      {data.modules.map(mod => {
+        const isOpen = skillFilter !== 'all' || !!expandedModules[mod.id]
+        const filteredUnits = mod.units
+          .map(u => ({
+            ...u,
+            lessons: skillFilter === 'all' ? u.lessons : u.lessons.filter(l => l.skill_focus === skillFilter),
+          }))
+          .filter(u => u.lessons.length > 0 || skillFilter === 'all')
+
+        if (skillFilter !== 'all' && filteredUnits.length === 0) return null
+
+        return (
+          <Card key={mod.id}>
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              onClick={() => toggleModule(mod.id)}
+              className="flex w-full flex-wrap items-center justify-between gap-2 text-left"
+            >
+              <div className="min-w-0 flex-1">
+                <h2 className="text-lg font-bold md:text-xl">{mod.title}</h2>
+                {mod.description && <p className="mt-0.5 text-sm text-muted">{mod.description}</p>}
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-semibold text-brand">
+                  {mod.completed_lessons}/{mod.total_lessons} bài ({mod.progress_percent}%)
+                </span>
+                <span className="rounded-lg border border-line px-2 py-0.5 text-xs text-muted">
+                  {isOpen ? '▲ Thu gọn' : '▼ Mở chương'}
+                </span>
+              </div>
+            </button>
+            <progress className="my-3 w-full accent-[var(--brand)]" value={mod.completed_lessons} max={Math.max(mod.total_lessons, 1)} />
+
+            {isOpen && (
+              <>
+                {mod.objectives && mod.objectives.length > 0 && (
+                  <ul className="mb-4 grid gap-1 rounded-xl bg-bg/40 p-3 text-xs text-muted">
+                    {mod.objectives.map(obj => <li key={obj}>• {obj}</li>)}
+                  </ul>
+                )}
+                <div className="grid gap-4">
+                  {filteredUnits.map(u => (
+                    <div key={u.id} className="grid gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-semibold uppercase tracking-wide text-brand">{u.title}</h3>
+                          {u.description && <p className="text-xs text-muted">{u.description}</p>}
+                        </div>
+                        {(u.unit_assessment_count ?? 0) > 0 && (
+                          <Link to={`/curricula/unit/${u.id}/assessment`} className="text-xs font-semibold text-brand underline">
+                            Kiểm tra Unit ({u.unit_assessment_count} câu) →
+                          </Link>
+                        )}
+                      </div>
+                      {u.lessons.map(lesson => (
+                        <div key={lesson.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-bg/40 p-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-semibold">{lesson.title}</span>
+                              <span className="rounded-full bg-surface px-2 py-0.5 text-xs text-muted">
+                                {SKILL_LABELS[lesson.skill_focus] ?? lesson.skill_focus}
+                              </span>
+                              {lesson.status === 'completed' && (
+                                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                                  ✓ Đã xong ({lesson.best_score}%)
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-xs text-muted">{lesson.objective} · ~{lesson.estimated_minutes} phút · {lesson.exercises_count} bài tập</p>
+                          </div>
+                          <Link to={`/curricula/lesson/${lesson.id}`} className={buttonClass(lesson.status === 'completed' ? 'ghost' : 'primary')}>
+                            {lesson.status === 'completed' ? 'Ôn tập' : 'Học bài'}
+                          </Link>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+
+                {mod.assessment_questions_count > 0 && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                    <span className="text-sm font-medium">Bài kiểm tra chương ({mod.assessment_questions_count} câu hỏi)</span>
+                    <Link to={`/curricula/module/${mod.id}/assessment`} className={buttonClass('ghost')}>Làm kiểm tra chương</Link>
+                  </div>
+                )}
+              </>
+            )}
+          </Card>
+        )
+      })}
 
       {(data.final_assessment_count ?? 0) > 0 && (
         <Card>
@@ -598,9 +738,12 @@ export function CurriculumDetailPage() {
 
 export function LessonDetailPage() {
   const { lessonId } = useParams()
+  const { user } = useAuth()
+  const navigate = useNavigate()
   const [lesson, setLesson] = useState<LessonDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [retrying, setRetrying] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<ExerciseSubmissionResult | null>(null)
   const [flipped, setFlipped] = useState<Record<string, boolean>>({})
@@ -609,7 +752,10 @@ export function LessonDetailPage() {
   const [audioRate, setAudioRate] = useState(0.9)
   const [audioError, setAudioError] = useState('')
   const [writingDraft, setWritingDraft] = useState('')
+  const [draftSavedNotice, setDraftSavedNotice] = useState(false)
   const [startedAt, setStartedAt] = useState(() => Date.now())
+
+  const writingDraftKey = user?.id && lessonId ? `bearlingo_writing_draft_u${user.id}_l${lessonId}` : null
 
   const load = useCallback(async (silent = false) => {
     if (!lessonId) return
@@ -629,10 +775,53 @@ export function LessonDetailPage() {
     setFlipped({})
     setShowHint(false)
     setShowScript(false)
-    setWritingDraft('')
     setStartedAt(Date.now())
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0 })
     load(false)
   }, [load])
+
+  useEffect(() => {
+    if (!writingDraftKey || typeof window === 'undefined') {
+      setWritingDraft('')
+      setDraftSavedNotice(false)
+      return
+    }
+    try {
+      const saved = window.localStorage.getItem(writingDraftKey) || ''
+      setWritingDraft(saved)
+      setDraftSavedNotice(Boolean(saved))
+    } catch {
+      setWritingDraft('')
+      setDraftSavedNotice(false)
+    }
+  }, [writingDraftKey])
+
+  const handleWritingDraftChange = (val: string) => {
+    setWritingDraft(val)
+    if (!writingDraftKey || typeof window === 'undefined') return
+    try {
+      if (val.trim()) {
+        window.localStorage.setItem(writingDraftKey, val)
+        setDraftSavedNotice(true)
+      } else {
+        window.localStorage.removeItem(writingDraftKey)
+        setDraftSavedNotice(false)
+      }
+    } catch {
+      // Ignore storage quota / privacy mode errors gracefully
+    }
+  }
+
+  const handleClearWritingDraft = () => {
+    setWritingDraft('')
+    setDraftSavedNotice(false)
+    if (!writingDraftKey || typeof window === 'undefined') return
+    try {
+      window.localStorage.removeItem(writingDraftKey)
+    } catch {
+      // Ignore storage errors
+    }
+  }
 
   const submit = async (answers: Record<string, unknown>, idempotencyKey: string) => {
     if (!lesson) return
@@ -647,11 +836,48 @@ export function LessonDetailPage() {
       })
       setResult(res)
       window.dispatchEvent(new Event('notifications-updated'))
-      await load(true)
+      // Update progress & submission history locally without replacing active exercises while feedback is displayed
+      setLesson(prev => {
+        if (!prev) return prev
+        const nextBest = Math.max(prev.progress.best_score, res.score_percent)
+        const nextStatus = res.passed || prev.progress.status === 'completed' ? 'completed' : 'in_progress'
+        const newSub = {
+          id: res.submission_id,
+          score_percent: res.score_percent,
+          correct_count: res.correct_count,
+          total_questions: res.total_questions,
+          passed: res.passed,
+          submitted_at: res.submitted_at,
+        }
+        const mergedHistory = prev.recent_submissions.some(s => s.id === newSub.id)
+          ? prev.recent_submissions
+          : [newSub, ...prev.recent_submissions].slice(0, 10)
+        return {
+          ...prev,
+          progress: {
+            ...prev.progress,
+            status: nextStatus,
+            best_score: nextBest,
+            attempts_count: res.idempotent_replay ? prev.progress.attempts_count : prev.progress.attempts_count + 1,
+          },
+          recent_submissions: mergedHistory,
+        }
+      })
     } catch (e) {
       setError((e as Error).message)
     } finally {
       setBusy(false)
+    }
+  }
+
+  const handleRetry = async () => {
+    setResult(null)
+    setStartedAt(Date.now())
+    setRetrying(true)
+    try {
+      await load(true)
+    } finally {
+      setRetrying(false)
     }
   }
 
@@ -660,28 +886,106 @@ export function LessonDetailPage() {
 
   const { content } = lesson
   const langCode = lesson.curriculum.language_code
+  const readingBody = content.reading?.text ?? content.reading?.passage ?? ''
+  const readingTranslation = content.reading?.translation ?? content.reading?.translation_hint ?? ''
+  const listeningText =
+    content.listening?.transcript ??
+    content.listening?.audio_text ??
+    (content.listening?.script ? content.listening.script.join(' ') : '')
+  const listeningLines = content.listening?.transcript
+    ? content.listening.transcript.split('\n').filter(Boolean)
+    : content.listening?.script ?? []
+  const listeningViLines = content.listening?.transcript_vi
+    ? content.listening.transcript_vi.split('\n').filter(Boolean)
+    : []
+  const writingPrompt = content.writing?.task ?? content.writing?.prompt ?? ''
+  const writingStructure = content.writing?.structure_guide ?? content.writing?.structure ?? []
+  const writingChecklist = content.writing?.checklist ?? content.writing?.rubric ?? []
+  const listeningExpressions = content.listening?.key_expressions ?? content.listening?.key_phrases ?? []
+  const speakingScenario = content.speaking?.scenario ?? content.speaking?.situation ?? ''
+  const speakingPhrases = content.speaking?.useful_phrases ?? content.speaking?.useful_expressions ?? []
+  const draftWordCount = writingDraft.trim() ? writingDraft.trim().split(/\s+/).length : 0
+
+  const renderLines = (val?: string | string[]) => {
+    if (!val) return null
+    if (Array.isArray(val)) {
+      return (
+        <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+          {val.map(item => <li key={item}>{item}</li>)}
+        </ul>
+      )
+    }
+    return <p className="mt-0.5">{val}</p>
+  }
+
+  const toggleAllVocab = (open: boolean) => {
+    if (!content.vocabulary) return
+    const next: Record<string, boolean> = {}
+    content.vocabulary.forEach(v => { next[v.word] = open })
+    setFlipped(next)
+  }
 
   return (
     <div className="grid max-w-4xl gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <Link to={`/curricula/${lesson.curriculum.slug}`} className="text-brand underline">← {lesson.curriculum.title}</Link>
         <span className="text-muted">
+          {lesson.navigation && (
+            <span className="mr-2 font-medium">
+              Bài {lesson.navigation.lesson_index}/{lesson.navigation.total_lessons_in_curriculum} ·
+            </span>
+          )}
           {lesson.progress.status === 'completed' ? `✓ Đã hoàn thành (Cao nhất: ${lesson.progress.best_score}%)` : 'Chưa hoàn thành'}
         </span>
       </div>
 
+      {/* Lesson Header, Objectives & Introduction */}
       <Card>
-        <span className="rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
-          {SKILL_LABELS[lesson.skill_focus] ?? lesson.skill_focus} · ~{lesson.estimated_minutes} phút
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
+            {SKILL_LABELS[lesson.skill_focus] ?? lesson.skill_focus} · ~{lesson.estimated_minutes} phút
+          </span>
+          {lesson.unit && (
+            <span className="rounded-full bg-bg px-3 py-1 text-xs text-muted">{lesson.unit.title}</span>
+          )}
+        </div>
         <h1 className="mt-2 text-2xl font-bold md:text-3xl">{lesson.title}</h1>
         <p className="mt-1 text-muted">{lesson.objective}</p>
+
+        {content.introduction && (
+          <div className="mt-4 rounded-xl border border-brand/20 bg-brand/5 p-3.5 text-sm leading-relaxed">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-brand">Dẫn nhập bài học</p>
+            <p>{content.introduction}</p>
+          </div>
+        )}
+
+        {content.learning_objectives && content.learning_objectives.length > 0 && (
+          <div className="mt-4 border-t border-line pt-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Mục tiêu đầu ra bài học</p>
+            <ul className="mt-1.5 grid gap-1 text-sm">
+              {content.learning_objectives.map(obj => (
+                <li key={obj}>✓ {obj}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </Card>
 
       {/* Vocabulary Flashcards */}
       {content.vocabulary && content.vocabulary.length > 0 && (
         <Card>
-          <h2 className="mb-3 text-xl font-bold">1. Từ vựng & Flashcards (bấm thẻ để lật)</h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-bold">Từ vựng trọng tâm & Flashcards</h2>
+            <div className="flex gap-2 text-xs">
+              <button type="button" onClick={() => toggleAllVocab(true)} className="font-medium text-brand underline">
+                Mở tất cả
+              </button>
+              <span className="text-muted">·</span>
+              <button type="button" onClick={() => toggleAllVocab(false)} className="text-muted underline">
+                Úp tất cả
+              </button>
+            </div>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {content.vocabulary.map(v => {
               const isFlipped = !!flipped[v.word]
@@ -691,7 +995,7 @@ export function LessonDetailPage() {
                   onClick={() => setFlipped(prev => ({ ...prev, [v.word]: !prev[v.word] }))}
                   role="button"
                   tabIndex={0}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setFlipped(prev => ({ ...prev, [v.word]: !prev[v.word] })) }}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFlipped(prev => ({ ...prev, [v.word]: !prev[v.word] })) } }}
                   className="cursor-pointer rounded-xl border border-line bg-bg/40 p-4 transition hover:border-brand"
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -709,13 +1013,31 @@ export function LessonDetailPage() {
                     </button>
                   </div>
                   {isFlipped ? (
-                    <div className="mt-2 border-t border-line pt-2 text-sm">
+                    <div className="mt-2 grid gap-1.5 border-t border-line pt-2 text-sm">
                       <p className="font-semibold">{v.meaning}</p>
-                      {v.example && <p className="mt-1 italic">{v.example}</p>}
+                      {v.example && <p className="italic">{v.example}</p>}
                       {v.example_vi && <p className="text-xs text-muted">{v.example_vi}</p>}
+                      {v.collocations && v.collocations.length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {v.collocations.map(col => (
+                            <span key={col} className="rounded-md bg-brand/10 px-2 py-0.5 text-xs text-brand">
+                              {col}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {v.context && <p className="text-xs text-muted"><strong>Ngữ cảnh:</strong> {v.context}</p>}
+                      {v.common_mistake && (
+                        <p className="rounded-lg bg-amber-500/10 p-1.5 text-xs text-amber-800 dark:text-amber-200">
+                          <strong>Lưu ý lỗi:</strong> {v.common_mistake}
+                        </p>
+                      )}
+                      {v.confusable_with && (
+                        <p className="text-xs text-muted"><strong>Dễ nhầm với:</strong> {v.confusable_with}</p>
+                      )}
                     </div>
                   ) : (
-                    <p className="mt-2 text-xs text-muted">Bấm để xem nghĩa & ví dụ</p>
+                    <p className="mt-2 text-xs text-muted">Bấm thẻ để xem nghĩa, ví dụ, cụm từ & lỗi cần tránh</p>
                   )}
                 </div>
               )
@@ -730,20 +1052,57 @@ export function LessonDetailPage() {
           <h2 className="mb-3 text-xl font-bold">Ngữ pháp trọng tâm</h2>
           <div className="grid gap-4">
             {content.grammar.map(g => (
-              <div key={g.title} className="rounded-xl border border-line bg-bg/40 p-4 text-sm">
+              <div key={g.title} className="grid gap-2.5 rounded-xl border border-line bg-bg/40 p-4 text-sm">
                 <h3 className="text-base font-bold text-brand">{g.title}</h3>
-                {g.formula && <p className="mt-2 rounded-lg bg-surface p-2 font-mono text-xs">{g.formula}</p>}
-                {g.usage && <p className="mt-2">{g.usage}</p>}
-                {g.examples && g.examples.length > 0 && (
-                  <div className="mt-2">
-                    <p className="font-semibold">Ví dụ:</p>
-                    <ul className="list-disc pl-5 text-muted">{g.examples.map(ex => <li key={ex}>{ex}</li>)}</ul>
+                {g.formula && <p className="rounded-lg bg-surface p-2.5 font-mono text-xs">{g.formula}</p>}
+                {g.explanation && <p className="leading-relaxed">{g.explanation}</p>}
+                {g.usage && <p className="text-muted"><strong>Cách dùng:</strong> {g.usage}</p>}
+                {g.conditions && <p className="text-xs text-muted"><strong>Điều kiện lưu ý:</strong> {g.conditions}</p>}
+
+                {(g.affirmative || g.negative || g.question) && (
+                  <div className="grid gap-2 rounded-lg border border-line bg-surface p-3 text-xs sm:grid-cols-3">
+                    {g.affirmative && (
+                      <div>
+                        <p className="font-semibold text-emerald-700 dark:text-emerald-300">(+) Khẳng định</p>
+                        {renderLines(g.affirmative)}
+                      </div>
+                    )}
+                    {g.negative && (
+                      <div>
+                        <p className="font-semibold text-red-700 dark:text-red-300">(-) Phủ định</p>
+                        {renderLines(g.negative)}
+                      </div>
+                    )}
+                    {g.question && (
+                      <div>
+                        <p className="font-semibold text-brand">(?) Nghi vấn</p>
+                        {renderLines(g.question)}
+                      </div>
+                    )}
                   </div>
                 )}
+
+                {g.comparison && (
+                  <div className="rounded-lg border border-brand/20 bg-brand/5 p-2.5 text-xs">
+                    <strong>So sánh & Phân biệt:</strong> {g.comparison}
+                  </div>
+                )}
+
+                {g.examples && g.examples.length > 0 && (
+                  <div>
+                    <p className="font-semibold">Ví dụ thực tế:</p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted">
+                      {g.examples.map(ex => <li key={ex}>{ex}</li>)}
+                    </ul>
+                  </div>
+                )}
+
                 {g.common_mistakes && g.common_mistakes.length > 0 && (
-                  <div className="mt-2 rounded-lg bg-amber-500/10 p-2 text-amber-800 dark:text-amber-200">
-                    <p className="font-semibold">Lỗi thường gặp:</p>
-                    <ul className="list-disc pl-5">{g.common_mistakes.map(m => <li key={m}>{m}</li>)}</ul>
+                  <div className="rounded-lg bg-amber-500/10 p-2.5 text-amber-800 dark:text-amber-200">
+                    <p className="font-semibold">Lỗi thường gặp cần tránh:</p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                      {g.common_mistakes.map(m => <li key={m}>{m}</li>)}
+                    </ul>
                   </div>
                 )}
               </div>
@@ -753,16 +1112,70 @@ export function LessonDetailPage() {
       )}
 
       {/* Reading */}
-      {content.reading && (
+      {content.reading && readingBody && (
         <Card>
-          <h2 className="mb-2 text-xl font-bold">Bài đọc hiểu</h2>
-          <p className="leading-relaxed">{content.reading.passage}</p>
-          {content.reading.translation_hint && (
+          <h2 className="mb-1 text-xl font-bold">Bài đọc hiểu{content.reading.title ? `: ${content.reading.title}` : ''}</h2>
+          {content.reading.context && <p className="mb-2 text-xs text-muted">{content.reading.context}</p>}
+          <div className="mt-2 space-y-3 whitespace-pre-line rounded-xl border border-line bg-bg/40 p-4 leading-relaxed">
+            {readingBody}
+          </div>
+
+          {content.reading.key_vocabulary && content.reading.key_vocabulary.length > 0 && (
+            <div className="mt-3">
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Từ vựng trong bài đọc</p>
+              <div className="flex flex-wrap gap-2">
+                {content.reading.key_vocabulary.map(kv => (
+                  <span key={kv.word} className="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs">
+                    <strong className="text-brand">{kv.word}</strong>: {kv.meaning}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(!content.reading.key_vocabulary || content.reading.key_vocabulary.length === 0) &&
+            content.reading.vocabulary_highlights &&
+            content.reading.vocabulary_highlights.length > 0 && (
+              <div className="mt-3">
+                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Từ vựng nổi bật trong bài đọc</p>
+                <div className="flex flex-wrap gap-2">
+                  {content.reading.vocabulary_highlights.map(item => (
+                    <span key={item} className="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+          {content.reading.strategy_tips && content.reading.strategy_tips.length > 0 && (
+            <div className="mt-3 rounded-xl bg-brand/5 p-3 text-xs">
+              <p className="font-semibold text-brand">Chiến lược đọc hiểu</p>
+              <ul className="mt-1 list-disc pl-4 text-muted">
+                {content.reading.strategy_tips.map(t => <li key={t}>{t}</li>)}
+              </ul>
+            </div>
+          )}
+
+          {content.reading.comprehension_questions && content.reading.comprehension_questions.length > 0 && (
+            <div className="mt-3 text-sm">
+              <p className="font-semibold">Câu hỏi tự kiểm tra nhanh:</p>
+              <ul className="mt-1 list-disc pl-5 text-muted">
+                {content.reading.comprehension_questions.map(q => <li key={q}>{q}</li>)}
+              </ul>
+            </div>
+          )}
+
+          {readingTranslation && (
             <div className="mt-3">
               <Button variant="ghost" onClick={() => setShowHint(s => !s)}>
-                {showHint ? 'Ẩn gợi ý tóm tắt' : 'Xem gợi ý tóm tắt'}
+                {showHint ? 'Ẩn bản dịch tiếng Việt' : 'Xem bản dịch tiếng Việt'}
               </Button>
-              {showHint && <p className="mt-2 rounded-xl bg-bg/50 p-3 text-sm text-muted">{content.reading.translation_hint}</p>}
+              {showHint && (
+                <p className="mt-2 whitespace-pre-line rounded-xl bg-bg/50 p-3 text-sm text-muted">
+                  {readingTranslation}
+                </p>
+              )}
             </div>
           )}
         </Card>
@@ -773,18 +1186,28 @@ export function LessonDetailPage() {
         <Card>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xl font-bold">Bài luyện nghe</h2>
-            <span className="rounded-full bg-bg px-2.5 py-0.5 text-xs text-muted">
-              Nguồn phát: Giọng đọc TTS trình duyệt
+            <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-200">
+              {content.listening.audio_status === 'studio_audio'
+                ? 'Nguồn phát: Audio chuẩn'
+                : 'Nguồn phát: TTS trình duyệt + Transcript (chưa có audio phòng thu)'}
             </span>
           </div>
-          {content.listening.speaker_notes && <p className="mb-3 text-sm text-muted">{content.listening.speaker_notes}</p>}
+          {content.listening.scenario && <p className="mb-1 text-sm font-medium">{content.listening.scenario}</p>}
+          {(content.listening.audio_notice || content.listening.audio_note || content.listening.speaker_notes) && (
+            <p className="mb-2 text-xs text-muted">
+              {content.listening.audio_notice ?? content.listening.audio_note ?? content.listening.speaker_notes}
+            </p>
+          )}
+          {content.listening.playback_speed_hint && (
+            <p className="mb-3 text-xs text-brand">Gợi ý tốc độ: {content.listening.playback_speed_hint}</p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             {typeof window !== 'undefined' && 'speechSynthesis' in window ? (
               <>
                 <Button
                   onClick={() => {
                     setAudioError('')
-                    const ok = speakText(content.listening!.audio_text, langCode, audioRate)
+                    const ok = speakText(listeningText, langCode, audioRate)
                     if (!ok) setAudioError('Trình duyệt không hỗ trợ phát TTS.')
                   }}
                 >
@@ -806,12 +1229,39 @@ export function LessonDetailPage() {
                 Trình duyệt hiện không hỗ trợ TTS — hãy mở lời thoại bên dưới để đọc hiểu.
               </span>
             )}
-            <Button variant="ghost" onClick={() => setShowScript(s => !s)}>{showScript ? 'Ẩn lời thoại' : 'Hiện lời thoại (Transcript)'}</Button>
+            <Button variant="ghost" onClick={() => setShowScript(s => !s)}>
+              {showScript ? 'Ẩn lời thoại & bản dịch' : 'Hiện lời thoại (Transcript)'}
+            </Button>
           </div>
           {audioError && <p role="alert" className="mt-2 text-xs text-red-600">{audioError}</p>}
-          {showScript && content.listening.script && (
-            <div className="mt-3 grid gap-1 rounded-xl bg-bg/50 p-3 text-sm">
-              {content.listening.script.map(line => <p key={line}>{line}</p>)}
+
+          {content.listening.listening_strategy && (
+            <p className="mt-3 rounded-xl bg-brand/5 p-2.5 text-xs text-muted">
+              <strong className="text-brand">Mẹo nghe:</strong> {content.listening.listening_strategy}
+            </p>
+          )}
+
+          {listeningExpressions.length > 0 && (
+            <div className="mt-3">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Cụm diễn đạt trọng tâm</p>
+              <ul className="list-disc pl-5 text-xs text-muted">
+                {listeningExpressions.map(exp => <li key={exp}>{exp}</li>)}
+              </ul>
+            </div>
+          )}
+
+          {showScript && listeningLines.length > 0 && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-1 rounded-xl bg-bg/50 p-3 text-sm">
+                <p className="text-xs font-semibold uppercase text-brand">Transcript (Tiếng Anh)</p>
+                {listeningLines.map((line, i) => <p key={i}>{line}</p>)}
+              </div>
+              {listeningViLines.length > 0 && (
+                <div className="grid gap-1 rounded-xl bg-bg/50 p-3 text-sm text-muted">
+                  <p className="text-xs font-semibold uppercase text-muted">Bản dịch tiếng Việt</p>
+                  {listeningViLines.map((line, i) => <p key={i}>{line}</p>)}
+                </div>
+              )}
             </div>
           )}
         </Card>
@@ -820,19 +1270,62 @@ export function LessonDetailPage() {
       {/* Speaking */}
       {content.speaking && (
         <Card>
-          <h2 className="mb-2 text-xl font-bold">Luyện nói: {content.speaking.topic}</h2>
-          {content.speaking.prompts && (
-            <ul className="mb-3 list-disc pl-5 text-sm">{content.speaking.prompts.map(p => <li key={p}>{p}</li>)}</ul>
+          <h2 className="mb-1 text-xl font-bold">Luyện nói: {content.speaking.topic}</h2>
+          {speakingScenario && <p className="mb-3 text-sm text-muted">{speakingScenario}</p>}
+          {speakingPhrases.length > 0 && (
+            <div className="mb-3 rounded-xl border border-line bg-surface p-3 text-sm">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-brand">Mẫu câu hữu ích</p>
+              <ul className="list-disc space-y-0.5 pl-5">
+                {speakingPhrases.map(ph => <li key={ph}>{ph}</li>)}
+              </ul>
+            </div>
+          )}
+          {content.speaking.prompts && content.speaking.prompts.length > 0 && (
+            <div className="mb-3 text-sm">
+              <p className="font-semibold">Câu hỏi thực hành:</p>
+              <ul className="mt-1 list-disc pl-5 text-muted">{content.speaking.prompts.map(p => <li key={p}>{p}</li>)}</ul>
+            </div>
           )}
           {content.speaking.sample_dialogue && (
-            <div className="grid gap-1 rounded-xl bg-bg/50 p-3 text-sm">
-              <p className="font-semibold">Hội thoại mẫu:</p>
-              {content.speaking.sample_dialogue.map(line => <p key={line}>{line}</p>)}
+            <div className="grid gap-1.5 rounded-xl bg-bg/50 p-3 text-sm">
+              <div className="flex items-center justify-between">
+                <p className="font-semibold">Hội thoại mẫu:</p>
+                <button
+                  type="button"
+                  onClick={() => speakText(content.speaking!.sample_dialogue!.join(' '), langCode, 0.9)}
+                  className="rounded-lg border border-line px-2 py-0.5 text-xs hover:border-brand"
+                >
+                  🔊 Nghe hội thoại
+                </button>
+              </div>
+              {content.speaking.sample_dialogue.map((line, i) => <p key={i}>{line}</p>)}
             </div>
+          )}
+          {(content.speaking.guided_task || content.speaking.independent_task) && (
+            <div className="mt-2 grid gap-1 text-xs text-muted">
+              {content.speaking.guided_task && <p><strong>Luyện có hướng dẫn:</strong> {content.speaking.guided_task}</p>}
+              {content.speaking.independent_task && <p><strong>Luyện tự do:</strong> {content.speaking.independent_task}</p>}
+            </div>
+          )}
+          {content.speaking.evaluation_criteria && content.speaking.evaluation_criteria.length > 0 && (
+            <div className="mt-2 text-xs text-muted">
+              <p className="font-semibold">Tiêu chí tự đánh giá nói:</p>
+              <ul className="mt-0.5 list-disc pl-5">{content.speaking.evaluation_criteria.map(ec => <li key={ec}>{ec}</li>)}</ul>
+            </div>
+          )}
+          {content.speaking.pronunciation_focus && (
+            <p className="mt-2 rounded-lg bg-brand/5 p-2 text-xs">
+              <strong className="text-brand">Trọng tâm phát âm:</strong> {content.speaking.pronunciation_focus}
+            </p>
           )}
           {content.speaking.tips && <p className="mt-2 text-xs text-muted">💡 {content.speaking.tips}</p>}
           <div className="mt-3">
-            <Link to={`/ai-tutor?lang=${langCode}&topic=${encodeURIComponent(lesson.title)}`} className={buttonClass('ghost')}>Luyện hội thoại thêm với AI Tutor →</Link>
+            <Link
+              to={`/ai-tutor?lang=${encodeURIComponent(langCode)}&level=${encodeURIComponent(lesson.curriculum.level_code || '')}&mode=conversation&lessonId=${lesson.id}&topic=${encodeURIComponent(lesson.title.trim().slice(0, 100))}`}
+              className={buttonClass('ghost')}
+            >
+              Luyện hội thoại thêm với AI Tutor →
+            </Link>
           </div>
         </Card>
       )}
@@ -840,26 +1333,126 @@ export function LessonDetailPage() {
       {/* Writing */}
       {content.writing && (
         <Card>
-          <h2 className="mb-2 text-xl font-bold">Luyện viết</h2>
-          <p className="font-medium">{content.writing.prompt}</p>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-bold">Luyện viết thực hành</h2>
+            {content.writing.word_count_target && (
+              <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+                Độ dài mục tiêu: {content.writing.word_count_target}
+              </span>
+            )}
+          </div>
+          <p className="font-medium">{writingPrompt}</p>
           {content.writing.instructions && <p className="mt-1 text-sm text-muted">{content.writing.instructions}</p>}
+          {writingStructure.length > 0 && (
+            <div className="mt-3 rounded-xl bg-bg/40 p-3 text-xs">
+              <p className="font-semibold text-brand">Gợi ý bố cục bài viết</p>
+              <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-muted">
+                {writingStructure.map(step => <li key={step}>{step}</li>)}
+              </ol>
+            </div>
+          )}
+          {content.writing.key_language && content.writing.key_language.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {content.writing.key_language.map(kl => (
+                <span key={kl} className="rounded-md bg-brand/10 px-2 py-0.5 text-xs text-brand">{kl}</span>
+              ))}
+            </div>
+          )}
           <textarea
-            rows={4}
+            rows={5}
+            aria-label="Bản nháp bài viết thực hành"
             value={writingDraft}
-            onChange={e => setWritingDraft(e.target.value)}
+            onChange={e => handleWritingDraftChange(e.target.value)}
             placeholder="Viết bài tập của bạn tại đây để tự luyện..."
             className="mt-3 w-full rounded-xl border border-line bg-surface p-3 text-sm"
           />
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+            <span>
+              {draftSavedNotice
+                ? '✓ Đã tự động lưu bản nháp cục bộ trên trình duyệt này (chỉ lưu theo tài khoản hiện tại, không tự động đồng bộ giữa các thiết bị và chưa chấm điểm tự động). Hãy bấm "Xóa bản nháp" nếu dùng máy tính công cộng.'
+                : 'Bản nháp được lưu cục bộ trên trình duyệt này — không tự động đồng bộ giữa các thiết bị và chưa chấm điểm tự động.'}
+            </span>
+            <span className="font-medium">Số từ hiện tại: {draftWordCount}</span>
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                if (writingDraft.trim() && user?.id && typeof window !== 'undefined') {
+                  window.sessionStorage.setItem(`bearlingo_ai_writing_handoff_u${user.id}`, writingDraft.trim())
+                }
+                navigate(
+                  `/ai-tutor?lang=${encodeURIComponent(langCode)}&level=${encodeURIComponent(lesson.curriculum.level_code || '')}&mode=writing&lessonId=${lesson.id}&topic=${encodeURIComponent(lesson.title.trim().slice(0, 100))}`
+                )
+              }}
+            >
+              Gửi sang AI Tutor chấm viết →
+            </Button>
+            {writingDraft.length > 0 && (
+              <Button variant="ghost" onClick={handleClearWritingDraft}>
+                Xóa bản nháp
+              </Button>
+            )}
+          </div>
+          {writingChecklist.length > 0 && (
+            <div className="mt-2 text-xs text-muted">
+              <p className="font-semibold">Tiêu chí tự kiểm tra:</p>
+              <ul className="mt-1 list-disc pl-5">{writingChecklist.map(r => <li key={r}>{r}</li>)}</ul>
+            </div>
+          )}
+          {content.writing.common_errors && content.writing.common_errors.length > 0 && (
+            <div className="mt-2 rounded-lg bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-200">
+              <p className="font-semibold">Lỗi viết thường gặp:</p>
+              <ul className="mt-1 list-disc pl-4">{content.writing.common_errors.map(err => <li key={err}>{err}</li>)}</ul>
+            </div>
+          )}
           {content.writing.sample_answer && (
-            <details className="mt-2 text-sm">
-              <summary className="cursor-pointer font-semibold text-brand">Xem bài mẫu tham khảo</summary>
-              <p className="mt-2 rounded-xl bg-bg/50 p-3">{content.writing.sample_answer}</p>
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer font-semibold text-brand">Xem bài mẫu tham khảo & bản dịch</summary>
+              <div className="mt-2 grid gap-2 rounded-xl bg-bg/50 p-3 whitespace-pre-line">
+                <p>{content.writing.sample_answer}</p>
+                {content.writing.sample_vi && (
+                  <p className="border-t border-line pt-2 text-xs text-muted">{content.writing.sample_vi}</p>
+                )}
+              </div>
             </details>
           )}
-          {content.writing.rubric && (
-            <ul className="mt-2 list-disc pl-5 text-xs text-muted">{content.writing.rubric.map(r => <li key={r}>{r}</li>)}</ul>
-          )}
         </Card>
+      )}
+
+      {/* Guided & Independent Practice */}
+      {(content.guided_practice || content.independent_practice) && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {content.guided_practice && (
+            <Card>
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand">Thực hành có hướng dẫn</p>
+              {content.guided_practice.title && <h3 className="mt-1 text-base font-bold">{content.guided_practice.title}</h3>}
+              {content.guided_practice.steps && content.guided_practice.steps.length > 0 && (
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted">
+                  {content.guided_practice.steps.map(st => <li key={st}>{st}</li>)}
+                </ol>
+              )}
+              {content.guided_practice.worked_example && (
+                <p className="mt-2 rounded-lg bg-surface p-2.5 text-xs">
+                  <strong>Ví dụ mẫu:</strong> {content.guided_practice.worked_example}
+                </p>
+              )}
+            </Card>
+          )}
+
+          {content.independent_practice && (
+            <Card>
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Tự thực hành vận dụng</p>
+              {content.independent_practice.title && <h3 className="mt-1 text-base font-bold">{content.independent_practice.title}</h3>}
+              {content.independent_practice.task && <p className="mt-2 text-sm">{content.independent_practice.task}</p>}
+              {content.independent_practice.self_check && content.independent_practice.self_check.length > 0 && (
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-muted">
+                  {content.independent_practice.self_check.map(sc => <li key={sc}>{sc}</li>)}
+                </ul>
+              )}
+            </Card>
+          )}
+        </div>
       )}
 
       {/* Graded Exercises */}
@@ -869,11 +1462,74 @@ export function LessonDetailPage() {
           key={lesson.id}
           exercises={lesson.exercises}
           onSubmit={submit}
-          busy={busy}
+          busy={busy || retrying}
           result={result}
-          onRetry={() => setResult(null)}
+          onRetry={handleRetry}
         />
       </div>
+
+      {/* Summary & Knowledge Connection */}
+      {((Array.isArray(content.summary) && content.summary.length > 0) || content.knowledge_connection) && (
+        <Card>
+          {Array.isArray(content.summary) && content.summary.length > 0 && (
+            <div>
+              <h3 className="text-base font-bold text-brand">Ghi nhớ cốt lõi bài học</h3>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                {content.summary.map(item => <li key={item}>{item}</li>)}
+              </ul>
+            </div>
+          )}
+          {content.knowledge_connection && (
+            <div className="mt-3 grid gap-2 border-t border-line pt-3 text-xs text-muted sm:grid-cols-2">
+              {content.knowledge_connection.previous && (
+                <div><strong>Kết nối bài trước:</strong> {content.knowledge_connection.previous}</div>
+              )}
+              {content.knowledge_connection.next && (
+                <div><strong>Mở đường bài sau:</strong> {content.knowledge_connection.next}</div>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* Lesson Navigation Bar (Prev / Unit Assessment / Next) */}
+      {lesson.navigation && (
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {lesson.navigation.prev_lesson ? (
+              <Link to={`/curricula/lesson/${lesson.navigation.prev_lesson.id}`} className={buttonClass('ghost')}>
+                ← Bài trước
+              </Link>
+            ) : (
+              <Link to={`/curricula/${lesson.curriculum.slug}`} className={buttonClass('ghost')}>
+                ← Danh sách bài
+              </Link>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              {lesson.navigation.is_last_in_unit &&
+                lesson.navigation.unit_id &&
+                lesson.navigation.unit_assessment_count > 0 && (
+                  <Link
+                    to={`/curricula/unit/${lesson.navigation.unit_id}/assessment`}
+                    className={buttonClass('ghost')}
+                  >
+                    Kiểm tra Unit ({lesson.navigation.unit_assessment_count} câu) →
+                  </Link>
+                )}
+              {lesson.navigation.next_lesson ? (
+                <Link to={`/curricula/lesson/${lesson.navigation.next_lesson.id}`} className={buttonClass()}>
+                  Bài tiếp theo →
+                </Link>
+              ) : (
+                <Link to={`/curricula/${lesson.curriculum.id}/final-assessment`} className={buttonClass()}>
+                  Làm Final Assessment →
+                </Link>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
 
       {/* Submission History */}
       {lesson.recent_submissions.length > 0 && (
@@ -903,18 +1559,30 @@ export function ModuleAssessmentPage() {
   } | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [retrying, setRetrying] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<ExerciseSubmissionResult | null>(null)
 
-  useEffect(() => {
+  const load = useCallback(async (silent = false) => {
     if (!moduleId) return
-    api<{ module: { id: number; title: string; curriculum_id: number; curriculum_slug: string }; exercises: ExerciseItem[] }>(
-      `/curriculum/modules/${moduleId}/assessment`
-    )
-      .then(setData)
-      .catch(e => setError((e as Error).message))
-      .finally(() => setLoading(false))
+    if (!silent) setLoading(true)
+    setError('')
+    try {
+      const res = await api<{ module: { id: number; title: string; curriculum_id: number; curriculum_slug: string }; exercises: ExerciseItem[] }>(
+        `/curriculum/modules/${moduleId}/assessment`
+      )
+      setData(res)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      if (!silent) setLoading(false)
+    }
   }, [moduleId])
+
+  useEffect(() => {
+    setResult(null)
+    load(false)
+  }, [load])
 
   const submit = async (answers: Record<string, unknown>, idempotencyKey: string) => {
     if (!moduleId) return
@@ -933,6 +1601,16 @@ export function ModuleAssessmentPage() {
     }
   }
 
+  const handleRetry = async () => {
+    setResult(null)
+    setRetrying(true)
+    try {
+      await load(true)
+    } finally {
+      setRetrying(false)
+    }
+  }
+
   if (loading) return <Loading />
   if (error || !data) return <p role="alert" className="text-red-600">{error || 'Không tìm thấy bài kiểm tra.'}</p>
 
@@ -943,7 +1621,7 @@ export function ModuleAssessmentPage() {
         <h1 className="text-2xl font-bold">Kiểm tra chương: {data.module.title}</h1>
         <p className="text-sm text-muted">Đạt tối thiểu 70% để vượt qua bài kiểm tra chương và nhận XP thưởng.</p>
       </Card>
-      <ExerciseRunner exercises={data.exercises} onSubmit={submit} busy={busy} result={result} onRetry={() => setResult(null)} />
+      <ExerciseRunner key={`mod-${moduleId}`} exercises={data.exercises} onSubmit={submit} busy={busy || retrying} result={result} onRetry={handleRetry} />
     </div>
   )
 }
@@ -955,30 +1633,40 @@ export function ScopedAssessmentPage({ scope }: { scope: 'unit' | 'final' }) {
   const [exercises, setExercises] = useState<ExerciseItem[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [retrying, setRetrying] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<ExerciseSubmissionResult | null>(null)
 
-  useEffect(() => {
+  const load = useCallback(async (silent = false) => {
     if (!targetId) return
+    if (!silent) setLoading(true)
+    setError('')
     const endpoint = scope === 'unit' ? `/curriculum/units/${targetId}/assessment` : `/curriculum/curricula/${targetId}/final-assessment`
-    api<{
-      unit?: { id: number; title: string; curriculum_slug: string }
-      curriculum?: { id: number; slug: string; title: string }
-      exercises: ExerciseItem[]
-    }>(endpoint)
-      .then(r => {
-        setExercises(r.exercises)
-        if (scope === 'unit' && r.unit) {
-          setTitle(`Kiểm tra Unit: ${r.unit.title}`)
-          setBackSlug(r.unit.curriculum_slug)
-        } else if (r.curriculum) {
-          setTitle(`Final Assessment: ${r.curriculum.title}`)
-          setBackSlug(r.curriculum.slug)
-        }
-      })
-      .catch(e => setError((e as Error).message))
-      .finally(() => setLoading(false))
+    try {
+      const r = await api<{
+        unit?: { id: number; title: string; curriculum_slug: string }
+        curriculum?: { id: number; slug: string; title: string }
+        exercises: ExerciseItem[]
+      }>(endpoint)
+      setExercises(r.exercises)
+      if (scope === 'unit' && r.unit) {
+        setTitle(`Kiểm tra Unit: ${r.unit.title}`)
+        setBackSlug(r.unit.curriculum_slug)
+      } else if (r.curriculum) {
+        setTitle(`Final Assessment: ${r.curriculum.title}`)
+        setBackSlug(r.curriculum.slug)
+      }
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      if (!silent) setLoading(false)
+    }
   }, [scope, targetId])
+
+  useEffect(() => {
+    setResult(null)
+    load(false)
+  }, [load])
 
   const submit = async (answers: Record<string, unknown>, idempotencyKey: string) => {
     if (!targetId) return
@@ -995,6 +1683,16 @@ export function ScopedAssessmentPage({ scope }: { scope: 'unit' | 'final' }) {
     }
   }
 
+  const handleRetry = async () => {
+    setResult(null)
+    setRetrying(true)
+    try {
+      await load(true)
+    } finally {
+      setRetrying(false)
+    }
+  }
+
   if (loading) return <Loading />
   if (error) return <p role="alert" className="text-red-600">{error}</p>
 
@@ -1005,7 +1703,7 @@ export function ScopedAssessmentPage({ scope }: { scope: 'unit' | 'final' }) {
         <h1 className="text-2xl font-bold">{title}</h1>
         <p className="text-sm text-muted">Đạt tối thiểu 70% để vượt qua bài đánh giá và nhận XP thưởng.</p>
       </Card>
-      <ExerciseRunner key={`${scope}-${targetId}`} exercises={exercises} onSubmit={submit} busy={busy} result={result} onRetry={() => setResult(null)} />
+      <ExerciseRunner key={`${scope}-${targetId}`} exercises={exercises} onSubmit={submit} busy={busy || retrying} result={result} onRetry={handleRetry} />
     </div>
   )
 }
