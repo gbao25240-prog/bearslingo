@@ -39,10 +39,7 @@ export function AppLayout() {
   const { dark, toggle } = useTheme()
   const drawer = useRef<HTMLDialogElement>(null)
   const close = () => drawer.current?.close()
-  useEffect(() => {
-    close()
-    window.scrollTo(0, 0)
-  }, [location.pathname])
+  useEffect(() => { close() }, [location.pathname])
   useEffect(() => {
     const wide = matchMedia('(min-width: 960px)')
     wide.addEventListener('change', close)

@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Loading } from '../components/ui'
 import { AppLayout, PublicLayout } from '../layouts/Layouts'
+import { useScrollRestoration } from '../hooks/useScrollRestoration'
 import Auth from '../pages/Auth'
 import Landing from '../pages/Landing'
 import RequireAuth from './RequireAuth'
@@ -23,8 +24,11 @@ const LessonDetailPage = lazy(() => import('../pages/Curricula').then(m => ({ de
 const ModuleAssessmentPage = lazy(() => import('../pages/Curricula').then(m => ({ default: m.ModuleAssessmentPage })))
 const ScopedAssessmentPage = lazy(() => import('../pages/Curricula').then(m => ({ default: m.ScopedAssessmentPage })))
 
+function ScrollManager() { useScrollRestoration(); return null }
+
 export default () => (
   <Suspense fallback={<div className="p-6"><Loading /></div>}>
+    <ScrollManager />
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<Landing />} />
