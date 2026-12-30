@@ -1431,6 +1431,17 @@ def ensure_curriculum_seeded(db: Session) -> dict[str, int]:
     p19_stats = sync_part19_en_master_curricula(db, commit=False)
     created["lessons"] += p19_stats["lessons"]
     created["exercises"] += p19_stats["exercises"]
+    from sqlalchemy import inspect as sa_inspect
+    from app.services.vocabulary_migration import migrate_existing_vocabulary
+    from app.services.listening_packs import sync_part29_listening_and_pronunciation
+
+    bind = db.get_bind()
+    if bind is not None:
+        inspector = sa_inspect(bind)
+        if inspector.has_table("vocabulary_entries"):
+            migrate_existing_vocabulary(db, commit=False)
+        if inspector.has_table("listening_activities"):
+            sync_part29_listening_and_pronunciation(db, commit=False)
     db.commit()
     return created
 
@@ -1986,3 +1997,13 @@ def seed_if_empty(db: Session) -> None:
     lesson_count = db.scalar(select(func.count(CurriculumLesson.id))) or 0
     if curr_count < 41 or lesson_count < 378:
         ensure_curriculum_seeded(db)
+        return
+    from sqlalchemy import inspect as sa_inspect
+    from app.models.listening import ListeningActivity
+    from app.services.listening_packs import sync_part29_listening_and_pronunciation
+
+    bind = db.get_bind()
+    if bind is not None and sa_inspect(bind).has_table("listening_activities"):
+        listening_count = db.scalar(select(func.count(ListeningActivity.id))) or 0
+        if listening_count < 41:
+            sync_part29_listening_and_pronunciation(db, commit=True)

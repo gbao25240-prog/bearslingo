@@ -172,6 +172,24 @@ def get_recommendations(
     )
     usual_time = periods.most_common(1)[0][0] if len(local_times) >= MIN_EVENTS_FOR_USUAL_TIME else None
 
+    from sqlalchemy import func, inspect as sa_inspect
+    from app.models.vocabulary import VocabularyEntry
+    from app.services.vocabulary import get_unified_vocab_metrics_for_user
+
+    unified_metrics = get_unified_vocab_metrics_for_user(db, user.id, language=lang, now_utc=moment)
+    unified_vocab_total = 0
+    bind = db.get_bind()
+    if bind is not None and sa_inspect(bind).has_table("vocabulary_entries"):
+        unified_vocab_total = int(
+            db.scalar(
+                select(func.count(VocabularyEntry.id)).where(
+                    VocabularyEntry.language_code == lang,
+                    VocabularyEntry.status == "published",
+                )
+            )
+            or 0
+        )
+
     profile = LanguageProfile(
         language=lang,
         framework=target_row.framework,
@@ -187,6 +205,10 @@ def get_recommendations(
             {"word_id": w.word_id, "box": w.box, "due_at": w.due_at, "favorite": w.favorite}
             for w in word_rows
         ],
+        unified_vocab_total=unified_vocab_total,
+        unified_vocab_due=unified_metrics["due_words"],
+        unified_vocab_tracked=unified_metrics["tracked_words"],
+        unified_vocab_favorites=unified_metrics["favorite_words"],
         activities=[
             {
                 "kind": a.kind,

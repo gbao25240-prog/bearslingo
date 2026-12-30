@@ -1,0 +1,148 @@
+"""Batch 4 (Part 27) – Curated Korean TOPIK vocabulary expansion (TOPIK 1–6, 120 entries).
+
+Framework: Strictly TOPIK I (Levels 1–2) & TOPIK II (Levels 3–6), Revised Romanization of Korean.
+Tuple format: (level_code, word, romanization, pos, meaning_vi, example, example_vi, topic)
+"""
+
+from __future__ import annotations
+
+KO_TOPIK_PACK: list[tuple[str, str, str, str, str, str, str, str]] = [
+    # ------------------------------------------------------------------
+    # TOPIK 1 (20 entries)
+    # ------------------------------------------------------------------
+    ("TOPIK 1", "친구", "chingu", "noun", "bạn bè", "주말에 친구와 같이 영화를 봐요.", "Cuối tuần tôi xem phim cùng bạn bè.", "people"),
+    ("TOPIK 1", "가족", "gajok", "noun", "gia đình", "우리 가족은 모두 네 명이에요.", "Gia đình tôi có tất cả bốn người.", "family"),
+    ("TOPIK 1", "학교", "hakgyo", "noun", "trường học", "매일 아침 여덟 시에 학교에 가요.", "Mỗi sáng tám giờ tôi đi đến trường.", "education"),
+    ("TOPIK 1", "회사", "hoesa", "noun", "công ty", "형은 서울에 있는 회사에서 일해요.", "Anh trai tôi làm việc tại một công ty ở Seoul.", "work"),
+    ("TOPIK 1", "병원", "byeongwon", "noun", "bệnh viện", "집 근처에 큰 병원이 있어요.", "Gần nhà có một bệnh viện lớn.", "places"),
+    ("TOPIK 1", "시간", "sigan", "noun", "thời gian", "오늘 오후에 시간 있어요?", "Chiều nay bạn có thời gian không?", "time"),
+    ("TOPIK 1", "음식", "eumsik", "noun", "món ăn, đồ ăn", "한국 음식을 아주 좋아해요.", "Tôi rất thích món ăn Hàn Quốc.", "food"),
+    ("TOPIK 1", "물", "mul", "noun", "nước", "운동한 후에 물을 많이 마셔요.", "Sau khi tập thể dục tôi uống nhiều nước.", "food"),
+    ("TOPIK 1", "책", "chaek", "noun", "sách", "도서관에서 한국어 책을 읽어요.", "Tôi đọc sách tiếng Hàn ở thư viện.", "education"),
+    ("TOPIK 1", "집", "jip", "noun", "nhà", "수업이 끝나고 바로 집에 가요.", "Tan học xong tôi về thẳng nhà.", "housing"),
+    ("TOPIK 1", "먹다", "meokda", "verb", "ăn", "아침에 빵과 과일을 먹어요.", "Buổi sáng tôi ăn bánh mì và trái cây.", "daily_life"),
+    ("TOPIK 1", "가다", "gada", "verb", "đi", "내일 부산에 여행을 가요.", "Ngày mai tôi đi du lịch Busan.", "travel"),
+    ("TOPIK 1", "오다", "oda", "verb", "đến, tới", "친구가 우리 집에 놀러 와요.", "Bạn tôi đến nhà tôi chơi.", "daily_life"),
+    ("TOPIK 1", "읽다", "ikda", "verb", "đọc", "매일 신문을 조금씩 읽어요.", "Mỗi ngày tôi đọc báo một chút.", "learning"),
+    ("TOPIK 1", "쓰다", "sseuda", "verb", "viết; dùng", "공책에 새 단어를 써요.", "Tôi viết từ mới vào vở.", "learning"),
+    ("TOPIK 1", "듣다", "deutda", "verb", "nghe", "버스에서 한국 노래를 들어요.", "Tôi nghe nhạc Hàn Quốc trên xe buýt.", "daily_life"),
+    ("TOPIK 1", "말하다", "malhada", "verb", "nói", "천천히 말해 주세요.", "Xin hãy nói chậm một chút.", "communication"),
+    ("TOPIK 1", "사다", "sada", "verb", "mua", "시장에서 신선한 채소를 샀어요.", "Tôi đã mua rau tươi ở chợ.", "shopping"),
+    ("TOPIK 1", "좋다", "jota", "adjective", "tốt, đẹp", "오늘은 공기가 맑고 날씨가 좋아요.", "Hôm nay không khí trong lành và thời tiết đẹp.", "weather"),
+    ("TOPIK 1", "바쁘다", "bappeuda", "adjective", "bận rộn", "이번 주에는 일이 많아서 좀 바빠요.", "Tuần này nhiều việc nên tôi hơi bận.", "work"),
+    # ------------------------------------------------------------------
+    # TOPIK 2 (20 entries)
+    # ------------------------------------------------------------------
+    ("TOPIK 2", "약속", "yaksok", "noun", "cuộc hẹn, lời hứa", "저녁 여섯 시에 친구와 약속이 있어요.", "Sáu giờ tối tôi có hẹn với bạn.", "social"),
+    ("TOPIK 2", "여행", "yeohaeng", "noun", "du lịch", "방학 동안 제주도로 여행을 갔어요.", "Trong kỳ nghỉ tôi đã đi du lịch đảo Jeju.", "travel"),
+    ("TOPIK 2", "취미", "chwimi", "noun", "sở thích", "제 취미는 사진 찍기와 요리예요.", "Sở thích của tôi là chụp ảnh và nấu ăn.", "hobbies"),
+    ("TOPIK 2", "건강", "geongang", "noun", "sức khỏe", "건강을 위해 매일 삼십 분씩 걸어요.", "Vì sức khỏe nên mỗi ngày tôi đi bộ ba mươi phút.", "health"),
+    ("TOPIK 2", "지하철", "jihacheol", "noun", "tàu điện ngầm", "출근 시간에는 지하철이 제일 빨라요.", "Vào giờ đi làm thì tàu điện ngầm là nhanh nhất.", "transport"),
+    ("TOPIK 2", "공항", "gonghang", "noun", "sân bay", "비행기 출발 두 시간 전에 공항에 도착했어요.", "Tôi đã đến sân bay trước giờ cất cánh hai tiếng.", "travel"),
+    ("TOPIK 2", "계획", "gyehoek", "noun", "kế hoạch", "새해에는 운동 계획을 세웠어요.", "Năm mới tôi đã lập kế hoạch tập thể dục.", "goals"),
+    ("TOPIK 2", "문제", "munje", "noun", "vấn đề, câu hỏi", "어려운 문제가 있으면 선생님께 질문해요.", "Nếu có câu hỏi khó thì tôi hỏi thầy cô.", "education"),
+    ("TOPIK 2", "연습하다", "yeonseupada", "verb", "luyện tập", "발음을 매일 소리 내어 연습해요.", "Mỗi ngày tôi đều luyện phát âm thành tiếng.", "learning"),
+    ("TOPIK 2", "설명하다", "seolmyeonghada", "verb", "giải thích", "직원이 사용 방법을 친절하게 설명했어요.", "Nhân viên đã giải thích cách sử dụng rất tận tình.", "communication"),
+    ("TOPIK 2", "기다리다", "gidarida", "verb", "chờ đợi", "카페 앞에서 십 분쯤 기다렸어요.", "Tôi đã đợi trước quán cà phê khoảng mười phút.", "daily_life"),
+    ("TOPIK 2", "돕다", "dopda", "verb", "giúp đỡ", "어려운 일이 생기면 서로 도와요.", "Khi có việc khó khăn chúng tôi giúp đỡ lẫn nhau.", "social"),
+    ("TOPIK 2", "찾다", "chatda", "verb", "tìm kiếm", "지도 앱으로 가까운 약국을 찾았어요.", "Tôi đã tìm hiệu thuốc gần nhất bằng ứng dụng bản đồ.", "daily_life"),
+    ("TOPIK 2", "바꾸다", "bakkuda", "verb", "thay đổi, đổi", "일정이 생겨서 예약 시간을 바꿨어요.", "Vì có lịch đột xuất nên tôi đã đổi giờ đặt chỗ.", "daily_life"),
+    ("TOPIK 2", "편리하다", "pyeollihada", "adjective", "tiện lợi", "온라인으로 표를 예매하면 아주 편리해요.", "Đặt vé trực tuyến rất tiện lợi.", "technology"),
+    ("TOPIK 2", "중요하다", "jungyohada", "adjective", "quan trọng", "외국어 공부에서는 꾸준함이 가장 중요해요.", "Trong học ngoại ngữ, sự đều đặn là quan trọng nhất.", "learning"),
+    ("TOPIK 2", "필요하다", "piryohada", "adjective", "cần thiết", "해외여행을 갈 때는 여권이 꼭 필요해요.", "Khi đi du lịch nước ngoài nhất thiết phải có hộ chiếu.", "travel"),
+    ("TOPIK 2", "복잡하다", "bokjapada", "adjective", "phức tạp, đông đúc", "퇴근 시간에는 도로가 매우 복잡해요.", "Giờ tan tầm đường phố rất đông đúc phức tạp.", "city_life"),
+    ("TOPIK 2", "자주", "jaju", "adverb", "thường xuyên", "주말마다 공원에 자주 산책하러 가요.", "Cuối tuần nào tôi cũng thường xuyên ra công viên đi dạo.", "habits"),
+    ("TOPIK 2", "항상", "hangsang", "adverb", "luôn luôn", "외출하기 전에 항상 날씨를 확인해요.", "Trước khi ra ngoài tôi luôn kiểm tra thời tiết.", "daily_life"),
+    # ------------------------------------------------------------------
+    # TOPIK 3 (20 entries)
+    # ------------------------------------------------------------------
+    ("TOPIK 3", "환경", "hwangyeong", "noun", "môi trường", "깨끗한 환경을 지키기 위해 일회용품을 줄입시다.", "Hãy giảm đồ dùng một lần để giữ gìn môi trường sạch đẹp.", "environment"),
+    ("TOPIK 3", "문화", "munhwa", "noun", "văn hóa", "외국어를 배우면 그 나라의 문화도 이해하게 된다.", "Học ngoại ngữ giúp ta hiểu thêm văn hóa của quốc gia đó.", "culture"),
+    ("TOPIK 3", "습관", "seupgwan", "noun", "thói quen", "잠들기 전에 책을 읽는 습관을 들였다.", "Tôi đã tạo thói quen đọc sách trước khi đi ngủ.", "habits"),
+    ("TOPIK 3", "영향", "yeonghyang", "noun", "ảnh hưởng, tác động", "수면 부족은 집중력에 큰 영향을 미친다.", "Thiếu ngủ tác động lớn đến khả năng tập trung.", "health"),
+    ("TOPIK 3", "해결하다", "haegyeolhada", "verb", "giải quyết", "팀원들과 의논해서 문제를 원만하게 해결했다.", "Tôi đã bàn bạc với đồng đội và giải quyết vấn đề ổn thỏa.", "problem_solving"),
+    ("TOPIK 3", "결정하다", "gyeoljeonghada", "verb", "quyết định", "충분히 고민한 끝에 대학원에 진학하기로 결정했다.", "Sau khi suy nghĩ kỹ, tôi quyết định học tiếp cao học.", "decision_making"),
+    ("TOPIK 3", "선택하다", "seontaekada", "verb", "lựa chọn", "자신의 수준에 맞는 교재를 선택하는 것이 좋다.", "Nên lựa chọn giáo trình phù hợp với trình độ của bản thân.", "learning"),
+    ("TOPIK 3", "참여하다", "chamyeohada", "verb", "tham gia", "지역 봉사 활동에 적극적으로 참여했다.", "Tôi đã tích cực tham gia hoạt động tình nguyện địa phương.", "community"),
+    ("TOPIK 3", "확인하다", "hwaginhada", "verb", "xác nhận, kiểm tra", "서류를 제출하기 전에 오타가 없는지 확인하세요.", "Trước khi nộp hồ sơ hãy kiểm tra xem có lỗi chính tả không.", "workplace"),
+    ("TOPIK 3", "적응하다", "jeogeunghada", "verb", "thích nghi", "새로운 직장에 빠르게 적응해서 다행이다.", "Thật may vì tôi đã nhanh chóng thích nghi với nơi làm việc mới.", "work"),
+    ("TOPIK 3", "표현하다", "pyohyeonhada", "verb", "diễn đạt, biểu đạt", "자신의 생각을 명확하게 표현하는 연습이 필요하다.", "Cần luyện tập diễn đạt suy nghĩ của mình một cách rõ ràng.", "communication"),
+    ("TOPIK 3", "비교하다", "bigyohada", "verb", "so sánh", "여러 상품의 가격과 품질을 꼼꼼히 비교했다.", "Tôi đã so sánh kỹ giá cả và chất lượng của nhiều sản phẩm.", "shopping"),
+    ("TOPIK 3", "노력하다", "noryeokada", "verb", "nỗ lực, cố gắng", "목표를 이루기 위해 매일 꾸준히 노력하고 있다.", "Để đạt mục tiêu, mỗi ngày tôi đều nỗ lực bền bỉ.", "goals"),
+    ("TOPIK 3", "책임", "chaegim", "noun", "trách nhiệm", "맡은 일은 끝까지 책임을 다해야 한다.", "Với việc đã nhận thì phải làm tròn trách nhiệm đến cùng.", "workplace"),
+    ("TOPIK 3", "결과", "gyeolgwa", "noun", "kết quả", "설문 조사 결과가 예상과 다르게 나왔다.", "Kết quả khảo sát khác với dự đoán ban đầu.", "research"),
+    ("TOPIK 3", "변화", "byeonhwa", "noun", "sự thay đổi", "기술 발전으로 일상생활에 많은 변화가 생겼다.", "Nhờ công nghệ phát triển mà đời sống hằng ngày có nhiều thay đổi.", "technology"),
+    ("TOPIK 3", "다양하다", "dayanghada", "adjective", "đa dạng", "박물관에서는 다양한 시대 유물을 볼 수 있다.", "Ở bảo tàng có thể xem hiện vật đa dạng của nhiều thời kỳ.", "culture"),
+    ("TOPIK 3", "정확하다", "jeonghwakada", "adjective", "chính xác", "뉴스 기사는 정확한 사실에 근거해야 한다.", "Bài báo tin tức phải dựa trên sự thật chính xác.", "media"),
+    ("TOPIK 3", "자연스럽다", "jayeonseureopda", "adjective", "tự nhiên", "예문을 많이 읽으면 말투가 훨씬 자연스러워진다.", "Đọc nhiều câu ví dụ sẽ giúp cách diễn đạt tự nhiên hơn hẳn.", "learning"),
+    ("TOPIK 3", "꾸준히", "kkujunhi", "adverb", "đều đặn, bền bỉ", "하루 이십 분이라도 꾸준히 복습하는 것이 효과적이다.", "Dù chỉ hai mươi phút mỗi ngày nhưng ôn đều đặn sẽ rất hiệu quả.", "learning"),
+    # ------------------------------------------------------------------
+    # TOPIK 4 (20 entries)
+    # ------------------------------------------------------------------
+    ("TOPIK 4", "원인", "wonin", "noun", "nguyên nhân", "사고의 근본 원인을 분석해 재발을 막아야 한다.", "Phải phân tích nguyên nhân gốc rễ của sự cố để ngăn tái diễn.", "analysis"),
+    ("TOPIK 4", "효과", "hyogwa", "noun", "hiệu quả, tác dụng", "새로운 학습 방식이 기억력 향상에 뚜렷한 효과를 보였다.", "Phương pháp học mới cho thấy hiệu quả rõ rệt trong việc cải thiện trí nhớ.", "education"),
+    ("TOPIK 4", "태도", "taedo", "noun", "thái độ", "상대방의 의견을 경청하는 태도가 중요하다.", "Thái độ lắng nghe ý kiến của đối phương rất quan trọng.", "communication"),
+    ("TOPIK 4", "기준", "gijun", "noun", "tiêu chuẩn, tiêu chí", "객관적인 기준에 따라 지원자를 평가했다.", "Các ứng viên được đánh giá theo tiêu chí khách quan.", "evaluation"),
+    ("TOPIK 4", "신뢰", "silloe", "noun", "niềm tin, sự tín nhiệm", "투명한 소통은 조직 내 신뢰를 높여 준다.", "Giao tiếp minh bạch giúp nâng cao niềm tin trong tổ chức.", "management"),
+    ("TOPIK 4", "분석하다", "bunseokada", "verb", "phân tích", "지난 분기 매출 데이터를 세밀하게 분석했다.", "Đã phân tích chi tiết dữ liệu doanh thu quý trước.", "business"),
+    ("TOPIK 4", "개선하다", "gaeseonhada", "verb", "cải thiện", "사용자 의견을 반영해 화면 구성을 개선했다.", "Đã cải thiện bố cục màn hình dựa trên ý kiến người dùng.", "design"),
+    ("TOPIK 4", "유지하다", "yujihada", "verb", "duy trì", "규칙적인 수면 리듬을 유지하기가 생각보다 쉽지 않다.", "Duy trì nhịp ngủ đều đặn khó hơn nhiều người nghĩ.", "health"),
+    ("TOPIK 4", "극복하다", "geukbokada", "verb", "vượt qua, khắc phục", "초기 실패를 교훈 삼아 어려움을 극복했다.", "Lấy thất bại ban đầu làm bài học để vượt qua khó khăn.", "resilience"),
+    ("TOPIK 4", "강조하다", "gangjohada", "verb", "nhấn mạnh", "강사는 실생활 예문의 중요성을 거듭 강조했다.", "Giảng viên nhiều lần nhấn mạnh tầm quan trọng của ví dụ thực tế.", "education"),
+    ("TOPIK 4", "검토하다", "geomtohada", "verb", "xem xét, rà soát", "계약서에 서명하기 전에 세부 조항을 검토했다.", "Trước khi ký hợp đồng tôi đã rà soát các điều khoản chi tiết.", "business"),
+    ("TOPIK 4", "달성하다", "dalseonghada", "verb", "đạt được (mục tiêu)", "팀 전체의 협력 덕분에 올해 목표를 조기에 달성했다.", "Nhờ sự hợp tác của cả nhóm, mục tiêu năm nay đã đạt sớm.", "goals"),
+    ("TOPIK 4", "구체적", "guchejeok", "noun", "tính cụ thể (구체적이다)", "추상적인 구호보다 구체적인 실행 계획이 필요하다.", "Cần kế hoạch hành động cụ thể hơn là khẩu hiệu chung chung.", "management"),
+    ("TOPIK 4", "효율적", "hyoyuljeok", "noun", "tính hiệu quả (효율적이다)", "간격 반복 학습은 어휘 암기에 매우 효율적이다.", "Học lặp lại ngắt quãng rất hiệu quả cho việc ghi nhớ từ vựng.", "learning"),
+    ("TOPIK 4", "적절하다", "jeokjeolhada", "adjective", "thích hợp, hợp lý", "상황에 적절한 어휘를 고르는 능력이 중요하다.", "Khả năng chọn từ vựng phù hợp với ngữ cảnh rất quan trọng.", "language"),
+    ("TOPIK 4", "심각하다", "simgakada", "adjective", "nghiêm trọng", "도심의 열섬 현상이 해마다 심각해지고 있다.", "Hiện tượng đảo nhiệt đô thị ngày càng trở nên nghiêm trọng qua từng năm.", "environment"),
+    ("TOPIK 4", "불가피하다", "bulgapihada", "adjective", "không thể tránh khỏi", "물가 상승에 따라 요금 조정은 불가피해 보인다.", "Do giá cả leo thang, việc điều chỉnh mức phí dường như khó tránh khỏi.", "economics"),
+    ("TOPIK 4", "균형", "gyunhyeong", "noun", "sự cân bằng", "일과 삶의 균형을 맞추는 것이 장기 생산성에 도움이 된다.", "Cân bằng giữa công việc và cuộc sống giúp ích cho năng suất lâu dài.", "wellbeing"),
+    ("TOPIK 4", "갈등", "galdeung", "noun", "xung đột, mâu thuẫn", "세대 간 갈등을 줄이려면 대화의 장이 필요하다.", "Để giảm mâu thuẫn thế hệ, cần có không gian đối thoại.", "society"),
+    ("TOPIK 4", "오히려", "ohiryeo", "adverb", "trái lại, ngược lại", "무리한 야근은 오히려 업무 효율을 떨어뜨린다.", "Làm thêm giờ quá sức trái lại làm giảm hiệu suất công việc.", "discourse"),
+    # ------------------------------------------------------------------
+    # TOPIK 5 (20 entries)
+    # ------------------------------------------------------------------
+    ("TOPIK 5", "근거", "geungeo", "noun", "căn cứ, cơ sở", "주장의 설득력을 높이려면 통계적 근거를 제시해야 한다.", "Để nâng cao sức thuyết phục của lập luận, phải đưa ra căn cứ thống kê.", "academic"),
+    ("TOPIK 5", "전망", "jeonmang", "noun", "triển vọng, dự báo", "친환경 에너지 산업은 향후 성장 전망이 밝다.", "Ngành năng lượng thân thiện môi trường có triển vọng tăng trưởng sáng trong tương lai.", "economics"),
+    ("TOPIK 5", "쟁점", "jaengjeom", "noun", "điểm tranh luận trọng tâm", "이번 토론의 핵심 쟁점은 개인정보 보호 범위였다.", "Điểm tranh luận cốt lõi của buổi thảo luận lần này là phạm vi bảo vệ dữ liệu cá nhân.", "policy"),
+    ("TOPIK 5", "대안", "daean", "noun", "phương án thay thế", "비판에 그치지 말고 실현 가능한 대안을 함께 모색해야 한다.", "Đừng chỉ dừng lại ở phê bình mà cần cùng tìm phương án thay thế khả thi.", "problem_solving"),
+    ("TOPIK 5", "촉진하다", "chokjinhada", "verb", "thúc đẩy", "산학 협력은 신기술의 상용화를 촉진한다.", "Hợp tác đại học - doanh nghiệp thúc đẩy thương mại hóa công nghệ mới.", "innovation"),
+    ("TOPIK 5", "도모하다", "domohada", "verb", "mưu cầu, hướng tới xây dựng", "지역 사회와의 상생을 도모하는 정책이 확대되고 있다.", "Các chính sách hướng tới cùng phát triển với cộng đồng địa phương đang được mở rộng.", "policy"),
+    ("TOPIK 5", "입증하다", "ipjeunghada", "verb", "chứng minh xác thực", "임상 시험을 통해 신약의 안전성이 입증되었다.", "Tính an toàn của thuốc mới đã được chứng minh qua thử nghiệm lâm sàng.", "research"),
+    ("TOPIK 5", "초래하다", "choraehada", "verb", "gây ra, dẫn đến (hệ quả xấu)", "성급한 규제 완화는 예상치 못한 부작용을 초래할 수 있다.", "Nới lỏng quy định vội vàng có thể gây ra hệ lụy ngoài dự đoán.", "policy"),
+    ("TOPIK 5", "확보하다", "hwakbohada", "verb", "đảm bảo, giành được (nguồn lực/tính an toàn)", "안정적인 재원을 확보해야 장기 사업이 흔들리지 않는다.", "Phải đảm bảo nguồn tài chính ổn định thì dự án dài hạn mới không bị gián đoạn.", "finance"),
+    ("TOPIK 5", "수반하다", "subanhada", "verb", "đi kèm theo, kéo theo", "대규모 조직 개편은 필연적으로 일시적 혼란을 수반한다.", "Tái cơ cấu tổ chức quy mô lớn tất yếu kéo theo xáo trộn tạm thời.", "management"),
+    ("TOPIK 5", "명확하다", "myeonghwakada", "adjective", "rõ ràng, minh bạch", "책임 소재가 명확할수록 의사 결정 속도가 빨라진다.", "Trách nhiệm càng rõ ràng thì tốc độ ra quyết định càng nhanh.", "governance"),
+    ("TOPIK 5", "타당하다", "tadanghada", "adjective", "hợp lý, có cơ sở vững chắc", "전문가들은 그 보고서의 방법론이 타당하다고 평가했다.", "Các chuyên gia đánh giá phương pháp luận của báo cáo đó là hợp lý.", "research"),
+    ("TOPIK 5", "유연하다", "yuyeonhada", "adjective", "linh hoạt", "변화하는 노동 시장에 맞춰 제도가 더 유연해질 필요가 있다.", "Thể chế cần linh hoạt hơn để thích ứng với thị trường lao động biến đổi.", "work"),
+    ("TOPIK 5", "객관적", "gaekgwanjeok", "noun", "tính khách quan (객관적이다)", "편견을 배제하고 객관적인 시각으로 자료를 검토했다.", "Đã loại bỏ định kiến và rà soát tài liệu bằng góc nhìn khách quan.", "academic"),
+    ("TOPIK 5", "지속 가능성", "jisok ganeungseong", "noun", "tính bền vững", "기업 평가에서 재무 성과 못지않게 지속 가능성이 중시된다.", "Trong đánh giá doanh nghiệp, tính bền vững được coi trọng không kém kết quả tài chính.", "sustainability"),
+    ("TOPIK 5", "제도", "jedo", "noun", "chế độ, thể chế", "취약 계층을 보호하기 위한 사회 안전망 제도를 보완했다.", "Đã bổ sung thể chế lưới an sinh xã hội để bảo vệ nhóm dễ tổn thương.", "society"),
+    ("TOPIK 5", "관점", "gwanjeom", "noun", "quan điểm, góc nhìn", "하나의 현상도 경제적 관점과 사회적 관점에서 다르게 해석된다.", "Cùng một hiện tượng nhưng dưới góc nhìn kinh tế và xã hội lại được lý giải khác nhau.", "analysis"),
+    ("TOPIK 5", "배경", "baegyeong", "noun", "bối cảnh", "역사적 배경을 이해해야 문학 작품의 깊이가 보인다.", "Phải hiểu bối cảnh lịch sử mới thấy hết chiều sâu của tác phẩm văn học.", "culture"),
+    ("TOPIK 5", "요인", "yoin", "noun", "nhân tố, yếu tố", "저출산의 복합적 요인을 다각도로 살펴보아야 한다.", "Cần xem xét đa chiều các nhân tố phức hợp dẫn đến tỷ lệ sinh thấp.", "demographics"),
+    ("TOPIK 5", "그럼에도 불구하고", "geureomedo bulguhago", "conjunction", "mặc dù vậy, bất chấp điều đó", "초기 비용이 높다. 그럼에도 불구하고 장기적 효익이 훨씬 크다.", "Chi phí ban đầu cao. Mặc dù vậy, lợi ích dài hạn lớn hơn rất nhiều.", "discourse"),
+    # ------------------------------------------------------------------
+    # TOPIK 6 (20 entries)
+    # ------------------------------------------------------------------
+    ("TOPIK 6", "시사하다", "sisahada", "verb", "hàm ý, gợi mở ý nghĩa sâu xa", "이번 연구는 조기 교육의 질적 전환이 필요함을 시사한다.", "Nghiên cứu lần này gợi mở sự cần thiết phải chuyển đổi chất lượng giáo dục sớm.", "academic"),
+    ("TOPIK 6", "구축하다", "guchukada", "verb", "xây dựng, thiết lập (hệ thống/hạ tầng)", "다국어 어휘 데이터를 통합 관리하는 플랫폼을 구축했다.", "Đã xây dựng nền tảng quản lý thống nhất dữ liệu từ vựng đa ngôn ngữ.", "engineering"),
+    ("TOPIK 6", "제고하다", "jegohada", "verb", "nâng cao (nhận thức/năng lực/giá trị)", "공공 데이터의 개방은 행정 투명성을 제고하는 데 기여한다.", "Mở dữ liệu công góp phần nâng cao tính minh bạch hành chính.", "governance"),
+    ("TOPIK 6", "완화하다", "wanhwahada", "verb", "làm dịu bớt, giảm nhẹ", "맞춤형 지원책으로 지역 간 교육 격차를 완화할 수 있다.", "Chính sách hỗ trợ phù hợp có thể làm giảm nhẹ khoảng cách giáo dục giữa các vùng.", "policy"),
+    ("TOPIK 6", "심화되다", "simhwadoeda", "verb", "trở nên sâu sắc / trầm trọng hơn", "양극화가 심화되면서 사회적 연대의 중요성이 커지고 있다.", "Khi sự phân cực ngày càng trầm trọng, tầm quan trọng của sự gắn kết xã hội càng lớn.", "sociology"),
+    ("TOPIK 6", "간과하다", "gangwahada", "verb", "bỏ sót, xem nhẹ một điểm quan trọng", "단기 지표에만 매몰되면 구조적 위험을 간과하기 쉽다.", "Nếu chỉ sa vào chỉ số ngắn hạn thì rất dễ bỏ sót rủi ro mang tính cấu trúc.", "critical_thinking"),
+    ("TOPIK 6", "귀결되다", "gwigyeoldoeda", "verb", "dẫn tới kết cục cuối cùng", "충분한 검증 없는 확장은 결국 품질 저하로 귀결된다.", "Mở rộng mà thiếu kiểm chứng đầy đủ rốt cuộc sẽ dẫn tới suy giảm chất lượng.", "analysis"),
+    ("TOPIK 6", "괴리", "goeri", "noun", "sự xa rời, khoảng cách vênh", "정책 목표와 현장 체감 사이의 괴리를 줄여야 한다.", "Cần thu hẹp khoảng cách giữa mục tiêu chính sách và cảm nhận thực tế tại cơ sở.", "policy"),
+    ("TOPIK 6", "패러다임", "paereodaim", "noun", "hệ hình, mô thức tư duy", "인공지능의 확산은 교육 패러다임 전반을 바꾸고 있다.", "Sự phổ biến của AI đang thay đổi toàn bộ mô thức giáo dục.", "technology"),
+    ("TOPIK 6", "정합성", "jeonghapseong", "noun", "tính nhất quán, tính chặt chẽ hợp logic", "법령 간 정합성을 확보해 해석의 혼선을 방지했다.", "Đã đảm bảo tính nhất quán giữa các văn bản luật để tránh rối loạn cách hiểu.", "law"),
+    ("TOPIK 6", "함의", "hamui", "noun", "hàm ý, ý nghĩa sâu xa", "그 발언이 지닌 외교적 함의를 신중하게 분석해야 한다.", "Cần phân tích thận trọng hàm ý ngoại giao ẩn sau phát ngôn đó.", "diplomacy"),
+    ("TOPIK 6", "역설적", "yeokseoljeok", "noun", "tính nghịch lý (역설적이다)", "정보가 넘칠수록 오히려 진실 검증이 어려워지는 역설적 상황이다.", "Đây là tình huống nghịch lý khi thông tin càng tràn ngập thì việc kiểm chứng sự thật lại càng khó.", "media"),
+    ("TOPIK 6", "근본적", "geunbonjeok", "noun", "tính căn bản, tận gốc (근본적이다)", "임시방편이 아니라 근본적인 제도 개혁이 시급하다.", "Điều cấp thiết là cải cách thể chế tận gốc chứ không phải giải pháp chắp vá.", "governance"),
+    ("TOPIK 6", "면밀하다", "myeonmilhada", "adjective", "tỉ mỉ, kỹ lưỡng sâu sát", "배포 전 모든 오류 가능성을 면밀하게 점검했다.", "Trước khi phát hành, mọi khả năng lỗi đều được kiểm tra tỉ mỉ.", "engineering"),
+    ("TOPIK 6", "보편적", "bopyeonjeok", "noun", "tính phổ quát (보편적이다)", "디지털 접근성은 현대 사회의 보편적 권리로 논의된다.", "Khả năng tiếp cận số đang được thảo luận như một quyền phổ quát của xã hội hiện đại.", "society"),
+    ("TOPIK 6", "딜레마", "dillema", "noun", "thế tiến thoái lưỡng nan", "혁신 속도와 안전 검증 사이의 딜레마를 풀어야 한다.", "Cần giải quyết thế lưỡng nan giữa tốc độ đổi mới và kiểm chứng an toàn.", "ethics"),
+    ("TOPIK 6", "유명무실", "yumyeongmusil", "idiom", "hữu danh vô thực", "집행력이 없으면 아무리 좋은 규정도 유명무실해진다.", "Nếu thiếu năng lực thực thi thì quy định hay đến mấy cũng trở nên hữu danh vô thực.", "governance"),
+    ("TOPIK 6", "동상이몽", "dongsangimong", "idiom", "đồng sàng dị mộng (cùng chỗ nhưng khác mục đích)", "겉으로는 협력하는 듯 보였지만 두 기관은 동상이몽이었다.", "Bề ngoài trông như hợp tác nhưng hai cơ quan lại theo đuổi mục đích khác nhau.", "discourse"),
+    ("TOPIK 6", "진퇴양난", "jintoeyangnan", "idiom", "tiến thoái lưỡng nan", "예산 삭감과 수요 증가 사이에서 담당자들은 진퇴양난에 빠졌다.", "Giữa cắt giảm ngân sách và nhu cầu tăng, những người phụ trách rơi vào thế tiến thoái lưỡng nan.", "management"),
+    ("TOPIK 6", "불문하고", "bulmunhago", "expression", "không phân biệt, bất kể", "연령과 국적을 불문하고 누구나 무료 강좌에 참여할 수 있다.", "Bất kể tuổi tác và quốc tịch, ai cũng có thể tham gia khóa học miễn phí.", "society"),
+]

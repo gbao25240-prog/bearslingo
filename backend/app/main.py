@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from app.api import admin, admin_curriculum, ai_tutor, analytics, auth, curriculum, gamification, learning, notifications, placement, recommendations, skills, study, users
+from app.api import admin, admin_curriculum, ai_tutor, analytics, auth, curriculum, gamification, learning, listening, notifications, placement, recommendations, skills, study, users, vocabulary
 from app.api.health import router
 from app.core.config import settings
 from app.db.migrate import run_auto_migrations
@@ -78,6 +78,8 @@ for r in (
     admin.router,
     curriculum.router,
     admin_curriculum.router,
+    vocabulary.router,
+    listening.router,
 ):
     app.include_router(r, prefix="/api/v1")
 

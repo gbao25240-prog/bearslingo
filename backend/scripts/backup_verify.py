@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import SessionLocal
 
-EXPECTED_HEAD_REVISION = "i7d1a53b0f64"
+EXPECTED_HEAD_REVISION = "k9f3c75d2b86"
 
 VERIFIED_TABLES: tuple[str, ...] = (
     # Parts 1–14 core tables
@@ -55,6 +55,16 @@ VERIFIED_TABLES: tuple[str, ...] = (
     "user_exercise_submissions",
     # Part 18 Multilingual AI Tutor & error memory
     "user_learning_mistakes",
+    # Part 25A Unified multilingual vocabulary core (3 tables)
+    "vocabulary_entries",
+    "curriculum_lesson_vocabulary",
+    "user_vocabulary_states",
+    # Part 29 Listening & Pronunciation Engine (5 tables)
+    "audio_assets",
+    "listening_activities",
+    "user_listening_attempts",
+    "pronunciation_items",
+    "user_pronunciation_attempts",
 )
 
 

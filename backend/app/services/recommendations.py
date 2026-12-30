@@ -85,6 +85,10 @@ class LanguageProfile:
     placements: list[dict[str, Any]] = field(default_factory=list)
     has_open_placement: bool = False
     open_placement_answered: int = 0
+    unified_vocab_total: int = 0
+    unified_vocab_due: int = 0
+    unified_vocab_tracked: int = 0
+    unified_vocab_favorites: int = 0
 
 
 def proficiency_tier(framework: str, level: str) -> str:
@@ -606,19 +610,20 @@ def build_recommendations(
             if wid not in due_words and (w["box"] <= 1 or w["favorite"])
         ]
 
-        if due_words:
+        if due_words or profile.unified_vocab_due > 0:
+            due_total = max(len(due_words), profile.unified_vocab_due)
             add_candidate(
                 cid=f"{lang}:review:vocab_due",
                 category="review",
                 skill="vocabulary",
-                title=f"Ôn {len(due_words)} từ vựng đến hạn",
+                title=f"Ôn {due_total} từ vựng đến hạn",
                 subtitle=f"Chủ đề: {course['topic']} ({lvl})",
                 link="/study",
-                estimated_minutes=max(3, min(10, len(due_words) * 2)),
-                reason=f"Lịch ôn ngắt quãng của {len(due_words)} từ đã đến hạn. Ôn ngay giúp giữ trí nhớ dài hạn.",
+                estimated_minutes=max(3, min(10, due_total * 2)),
+                reason=f"Lịch ôn ngắt quãng của {due_total} từ đã đến hạn. Ôn ngay giúp giữ trí nhớ dài hạn.",
                 urgency=0.98,
                 freshness=0.90,
-                tags=["Ôn tập SRS", f"{len(due_words)} từ"],
+                tags=["Ôn tập SRS", f"{due_total} từ"],
                 is_review=True,
             )
 
@@ -722,6 +727,55 @@ def build_recommendations(
                 freshness=0.75,
                 tags=["Ôn định kỳ", "5 phút"],
                 ref_key=grammar_title,
+                is_review=True,
+            )
+
+    elif profile.unified_vocab_total > 0:
+        # Unified multilingual vocabulary recommendations for all 7 languages x 41 levels
+        if profile.unified_vocab_due > 0:
+            add_candidate(
+                cid=f"{lang}:review:unified_vocab_due",
+                category="review",
+                skill="vocabulary",
+                title=f"Ôn {profile.unified_vocab_due} từ vựng đến hạn ({lang_name})",
+                subtitle=f"Lịch ôn SRS · {lvl}",
+                link="/study",
+                estimated_minutes=max(3, min(10, profile.unified_vocab_due * 2)),
+                reason=f"Bạn có {profile.unified_vocab_due} từ vựng {lang_name} đã đến hạn ôn tập theo lịch SRS.",
+                urgency=0.98,
+                freshness=0.90,
+                tags=["Ôn tập SRS", f"{profile.unified_vocab_due} từ"],
+                is_review=True,
+            )
+        unseen_unified = max(0, profile.unified_vocab_total - profile.unified_vocab_tracked)
+        if unseen_unified > 0:
+            add_candidate(
+                cid=f"{lang}:vocabulary:unified:{lvl}",
+                category="vocabulary",
+                skill="vocabulary",
+                title=f"Mở rộng vốn từ vựng {lang_name} ({lvl})",
+                subtitle=f"{profile.unified_vocab_total} từ chuẩn hóa · Flashcard & SRS",
+                link="/study",
+                estimated_minutes=6,
+                reason=f"Kho từ vựng thống nhất có {unseen_unified} từ chưa ôn của {lang_name}. Luyện Flashcard giúp ghi nhớ lâu dài.",
+                urgency=0.76 if profile.unified_vocab_due == 0 else 0.58,
+                freshness=1.0,
+                tags=["Từ vựng", f"{lvl}", "6 phút"],
+                ref_key=f"vocab:{lvl}",
+            )
+        elif profile.unified_vocab_favorites > 0:
+            add_candidate(
+                cid=f"{lang}:review:unified_vocab_fav",
+                category="review",
+                skill="vocabulary",
+                title=f"Ôn lại {profile.unified_vocab_favorites} từ yêu thích ({lang_name})",
+                subtitle=f"Từ đã lưu · {lvl}",
+                link="/study",
+                estimated_minutes=4,
+                reason="Ôn lại các từ bạn đã đánh dấu yêu thích giúp duy trì phản xạ ngôn ngữ.",
+                urgency=0.72,
+                freshness=0.82,
+                tags=["Ôn tập", "Từ yêu thích"],
                 is_review=True,
             )
 

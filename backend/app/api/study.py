@@ -54,13 +54,16 @@ def word_state(db: Session, user: User, word_id: str) -> WordState:
 
 @router.get("/progress")
 def progress(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    words = [s for s in states(db, user).values() if s.due_at]
+    from app.services.vocabulary import get_unified_vocab_metrics_for_user
+
+    metrics = get_unified_vocab_metrics_for_user(db, user.id)
+    by_lang = metrics["by_language"]
     logs = list(db.scalars(select(Activity).where(Activity.user_id == user.id).order_by(Activity.id.desc())))
-    languages = sorted({w.word_id.split(":")[0] for w in words} | {a.language for a in logs})
+    languages = sorted(set(by_lang.keys()) | {a.language for a in logs})
     return {
         "languages": [{
             "language": c,
-            "words": sum(w.word_id.startswith(f"{c}:") for w in words),
+            "words": by_lang.get(c, {}).get("tracked", 0),
             "grammar": len({a.ref for a in logs if a.language == c and a.kind == "quiz" and a.score * 10 >= a.total * 7}),
         } for c in languages],
         "history": [{k: getattr(a, k) for k in ("id", "language", "kind", "ref", "score", "total", "created_at")} for a in logs[:20]],
@@ -111,6 +114,23 @@ def review(word_id: str, data: Rating, user: User = Depends(current_user), db: S
         event_ref=word_id,
         description=f"Ôn tập từ vựng: {word_id.split(':', 1)[1]}",
     )
+    # Mirror legacy review into unified user_vocabulary_states when canonical entry exists
+    try:
+        from app.models.vocabulary import UserVocabularyState, VocabularyEntry
+        from app.services.vocabulary import apply_srs_review
+
+        entry = db.scalar(select(VocabularyEntry).where(VocabularyEntry.legacy_word_id == word_id))
+        if entry is not None:
+            db.execute(
+                insert(UserVocabularyState)
+                .values(user_id=user.id, vocabulary_id=entry.id)
+                .on_conflict_do_nothing(index_elements=["user_id", "vocabulary_id"])
+            )
+            ust = db.get(UserVocabularyState, (user.id, entry.id), with_for_update=True)
+            if ust is not None:
+                apply_srs_review(ust, data.rating)
+    except Exception:
+        pass
     db.commit()
     return {"due_at": state.due_at}
 
@@ -118,6 +138,22 @@ def review(word_id: str, data: Rating, user: User = Depends(current_user), db: S
 @router.put("/words/{word_id}/favorite")
 def favorite(word_id: str, data: Favorite, user: User = Depends(current_user), db: Session = Depends(get_db)):
     word_state(db, user, word_id).favorite = data.favorite
+    try:
+        from app.models.vocabulary import UserVocabularyState, VocabularyEntry
+
+        entry = db.scalar(select(VocabularyEntry).where(VocabularyEntry.legacy_word_id == word_id))
+        if entry is not None:
+            db.execute(
+                insert(UserVocabularyState)
+                .values(user_id=user.id, vocabulary_id=entry.id, is_favorite=data.favorite)
+                .on_conflict_do_nothing(index_elements=["user_id", "vocabulary_id"])
+            )
+            ust = db.get(UserVocabularyState, (user.id, entry.id), with_for_update=True)
+            if ust is not None:
+                ust.is_favorite = data.favorite
+                ust.updated_at = now()
+    except Exception:
+        pass
     db.commit()
     return {"message": "Đã lưu."}
 

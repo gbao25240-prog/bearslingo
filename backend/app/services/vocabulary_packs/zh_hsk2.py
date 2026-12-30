@@ -1,0 +1,148 @@
+"""Batch 2 (Part 27) – Curated Chinese HSK 2.0 vocabulary expansion (HSK 1–6, 120 entries).
+
+Framework: Strictly HSK 2.0 (Simplified Chinese + tone-marked Pinyin). Does NOT mix HSK 3.0.
+Tuple format: (level_code, word, pinyin, pos, meaning_vi, example, example_vi, topic)
+"""
+
+from __future__ import annotations
+
+ZH_HSK2_PACK: list[tuple[str, str, str, str, str, str, str, str]] = [
+    # ------------------------------------------------------------------
+    # HSK 1 (20 entries)
+    # ------------------------------------------------------------------
+    ("HSK 1", "朋友", "péngyou", "noun", "bạn bè", "他是我最好的朋友。", "Anh ấy là người bạn tốt nhất của tôi.", "people"),
+    ("HSK 1", "家", "jiā", "noun", "nhà, gia đình", "我每天晚上六点回家吃饭。", "Mỗi tối sáu giờ tôi về nhà ăn cơm.", "family"),
+    ("HSK 1", "工作", "gōngzuò", "verb", "làm việc; công việc", "我在一家医院工作。", "Tôi làm việc ở một bệnh viện.", "work"),
+    ("HSK 1", "学习", "xuéxí", "verb", "học tập", "我每天晚上学习汉语。", "Mỗi tối tôi đều học tiếng Trung.", "education"),
+    ("HSK 1", "高兴", "gāoxìng", "adjective", "vui mừng", "认识你我很高兴。", "Rất vui được làm quen với bạn.", "emotions"),
+    ("HSK 1", "喜欢", "xǐhuan", "verb", "thích", "我喜欢喝热茶。", "Tôi thích uống trà nóng.", "preferences"),
+    ("HSK 1", "明天", "míngtiān", "noun", "ngày mai", "明天上午九点我们去学校。", "Chín giờ sáng mai chúng tôi đi đến trường.", "time"),
+    ("HSK 1", "昨天", "zuótiān", "noun", "hôm qua", "昨天下午下雨了。", "Chiều hôm qua trời đã mưa.", "time"),
+    ("HSK 1", "米饭", "mǐfàn", "noun", "cơm", "中午我想吃米饭和青菜。", "Buổi trưa tôi muốn ăn cơm và rau xanh.", "food"),
+    ("HSK 1", "水果", "shuǐguǒ", "noun", "trái cây, hoa quả", "超市里的水果很新鲜。", "Trái cây trong siêu thị rất tươi.", "food"),
+    ("HSK 1", "衣服", "yīfu", "noun", "quần áo", "这件衣服很好看。", "Chiếc áo này rất đẹp.", "shopping"),
+    ("HSK 1", "买", "mǎi", "verb", "mua", "我想去商店买两本书。", "Tôi muốn đi cửa hàng mua hai quyển sách.", "shopping"),
+    ("HSK 1", "钱", "qián", "noun", "tiền", "这杯咖啡多少钱？", "Cốc cà phê này bao nhiêu tiền?", "shopping"),
+    ("HSK 1", "医生", "yīshēng", "noun", "bác sĩ", "她妈妈是一名医生。", "Mẹ cô ấy là một bác sĩ.", "occupations"),
+    ("HSK 1", "医院", "yīyuàn", "noun", "bệnh viện", "医院离我家不远。", "Bệnh viện cách nhà tôi không xa.", "places"),
+    ("HSK 1", "学校", "xuéxiào", "noun", "trường học", "我们学校有很多留学生。", "Trường chúng tôi có nhiều du học sinh.", "places"),
+    ("HSK 1", "听", "tīng", "verb", "nghe", "我喜欢听中国音乐。", "Tôi thích nghe nhạc Trung Quốc.", "daily_life"),
+    ("HSK 1", "说", "shuō", "verb", "nói", "你会说汉语吗？", "Bạn có biết nói tiếng Trung không?", "communication"),
+    ("HSK 1", "写", "xiě", "verb", "viết", "请把你的名字写在这里。", "Xin hãy viết tên của bạn vào đây.", "education"),
+    ("HSK 1", "坐", "zuò", "verb", "ngồi; đi (bằng phương tiện)", "我每天坐地铁去上班。", "Mỗi ngày tôi đều đi tàu điện ngầm đi làm.", "transport"),
+    # ------------------------------------------------------------------
+    # HSK 2 (20 entries)
+    # ------------------------------------------------------------------
+    ("HSK 2", "帮助", "bāngzhù", "verb", "giúp đỡ", "谢谢你帮助我找到车站。", "Cảm ơn bạn đã giúp tôi tìm thấy nhà ga.", "social"),
+    ("HSK 2", "问题", "wèntí", "noun", "vấn đề, câu hỏi", "关于这个作业，我有两个问题。", "Về bài tập này, tôi có hai câu hỏi.", "education"),
+    ("HSK 2", "希望", "xīwàng", "verb", "hy vọng", "我希望今年能去北京看看。", "Tôi hy vọng năm nay có thể đi Bắc Kinh tham quan.", "goals"),
+    ("HSK 2", "时间", "shíjiān", "noun", "thời gian", "周末你有时间一起吃饭吗？", "Cuối tuần bạn có thời gian đi ăn cùng không?", "time"),
+    ("HSK 2", "介绍", "jièshào", "verb", "giới thiệu", "请先介绍一下你自己。", "Xin hãy giới thiệu bản thân trước.", "communication"),
+    ("HSK 2", "休息", "xiūxi", "verb", "nghỉ ngơi", "你工作了一上午，先休息一会儿吧。", "Bạn đã làm việc cả buổi sáng rồi, nghỉ ngơi một lát đi.", "health"),
+    ("HSK 2", "身体", "shēntǐ", "noun", "cơ thể, sức khỏe", "多喝水、早点睡对身体很好。", "Uống nhiều nước và ngủ sớm rất tốt cho sức khỏe.", "health"),
+    ("HSK 2", "房间", "fángjiān", "noun", "căn phòng", "这个房间又大又明亮。", "Căn phòng này vừa rộng vừa sáng sủa.", "housing"),
+    ("HSK 2", "公司", "gōngsī", "noun", "công ty", "他去年进了一家科技公司。", "Năm ngoái anh ấy vào làm ở một công ty công nghệ.", "work"),
+    ("HSK 2", "机场", "jīchǎng", "noun", "sân bay", "我们提前两个小时到机场。", "Chúng tôi đến sân bay sớm hơn hai tiếng.", "travel"),
+    ("HSK 2", "公共汽车", "gōnggòng qìchē", "noun", "xe buýt công cộng", "从这里坐公共汽车二十分钟就到。", "Từ đây đi xe buýt hai mươi phút là tới.", "transport"),
+    ("HSK 2", "考试", "kǎoshì", "noun", "kỳ thi, bài kiểm tra", "下星期五我们有汉语考试。", "Thứ Sáu tuần sau chúng tôi có bài kiểm tra tiếng Trung.", "education"),
+    ("HSK 2", "意思", "yìsi", "noun", "ý nghĩa", "请问这个词是什么意思？", "Xin hỏi từ này có nghĩa là gì?", "language"),
+    ("HSK 2", "觉得", "juéde", "verb", "cảm thấy, cho rằng", "我觉得今天的听力不太难。", "Tôi thấy bài nghe hôm nay không quá khó.", "opinions"),
+    ("HSK 2", "告诉", "gàosu", "verb", "nói cho biết, báo cho", "请告诉我明天开会的时间。", "Xin hãy báo cho tôi thời gian họp ngày mai.", "communication"),
+    ("HSK 2", "开始", "kāishǐ", "verb", "bắt đầu", "电影晚上七点半开始。", "Bộ phim bắt đầu lúc bảy giờ rưỡi tối.", "daily_life"),
+    ("HSK 2", "已经", "yǐjīng", "adverb", "đã", "我已经把报告发给你了。", "Tôi đã gửi báo cáo cho bạn rồi.", "time"),
+    ("HSK 2", "非常", "fēicháng", "adverb", "vô cùng, rất", "这家餐厅的菜非常好吃。", "Món ăn ở nhà hàng này vô cùng ngon.", "evaluation"),
+    ("HSK 2", "旁边", "pángbiān", "noun", "bên cạnh", "银行就在书店旁边。", "Ngân hàng nằm ngay bên cạnh hiệu sách.", "directions"),
+    ("HSK 2", "上班", "shàngbān", "verb", "đi làm", "我每天早上八点半上班。", "Mỗi sáng tôi đi làm lúc tám giờ rưỡi.", "work"),
+    # ------------------------------------------------------------------
+    # HSK 3 (20 entries)
+    # ------------------------------------------------------------------
+    ("HSK 3", "决定", "juédìng", "verb", "quyết định", "我们决定下个月搬到新公寓。", "Chúng tôi quyết định tháng sau chuyển sang căn hộ mới.", "decision_making"),
+    ("HSK 3", "习惯", "xíguàn", "noun", "thói quen; quen với", "早起跑步已经成了我的习惯。", "Dậy sớm chạy bộ đã trở thành thói quen của tôi.", "habits"),
+    ("HSK 3", "环境", "huánjìng", "noun", "môi trường", "保护环境是每个人的责任。", "Bảo vệ môi trường là trách nhiệm của mỗi người.", "environment"),
+    ("HSK 3", "影响", "yǐngxiǎng", "verb", "ảnh hưởng, tác động", "睡眠不足会影响第二天的工作。", "Thiếu ngủ sẽ ảnh hưởng đến công việc ngày hôm sau.", "health"),
+    ("HSK 3", "解决", "jiějué", "verb", "giải quyết", "大家一起讨论，很快解决了这个问题。", "Mọi người cùng thảo luận và nhanh chóng giải quyết vấn đề này.", "problem_solving"),
+    ("HSK 3", "提高", "tígāo", "verb", "nâng cao, cải thiện", "多朗读可以提高口语水平。", "Đọc to nhiều lần có thể nâng cao trình độ nói.", "learning"),
+    ("HSK 3", "参加", "cānjiā", "verb", "tham gia", "今年我想参加汉语演讲比赛。", "Năm nay tôi muốn tham gia cuộc thi hùng biện tiếng Trung.", "events"),
+    ("HSK 3", "注意", "zhùyì", "verb", "chú ý, lưu ý", "过马路时一定要注意安全。", "Khi sang đường nhất định phải chú ý an toàn.", "safety"),
+    ("HSK 3", "关心", "guānxīn", "verb", "quan tâm", "父母一直很关心我的学习情况。", "Bố mẹ luôn rất quan tâm đến tình hình học tập của tôi.", "family"),
+    ("HSK 3", "担心", "dānxīn", "verb", "lo lắng", "别担心，你的准备已经很充分了。", "Đừng lo lắng, bạn đã chuẩn bị rất kỹ rồi.", "emotions"),
+    ("HSK 3", "方便", "fāngbiàn", "adjective", "thuận tiện, tiện lợi", "住在地铁站附近非常方便。", "Sống gần ga tàu điện ngầm vô cùng thuận tiện.", "city_life"),
+    ("HSK 3", "认真", "rènzhēn", "adjective", "nghiêm túc, chăm chỉ", "她对待每一项任务都很认真。", "Cô ấy rất nghiêm túc với từng nhiệm vụ.", "workplace"),
+    ("HSK 3", "文化", "wénhuà", "noun", "văn hóa", "学习语言让我更了解当地文化。", "Học ngoại ngữ giúp tôi hiểu sâu hơn về văn hóa bản địa.", "culture"),
+    ("HSK 3", "历史", "lìshǐ", "noun", "lịch sử", "这座古城有上千年的历史。", "Thành cổ này có lịch sử hàng nghìn năm.", "culture"),
+    ("HSK 3", "城市", "chéngshì", "noun", "thành phố", "这座城市的变化真大。", "Sự thay đổi của thành phố này thật lớn.", "city_life"),
+    ("HSK 3", "变化", "biànhuà", "noun", "sự thay đổi, biến đổi", "最近天气变化很大，记得带外套。", "Gần đây thời tiết thay đổi nhiều, nhớ mang áo khoác.", "weather"),
+    ("HSK 3", "选择", "xuǎnzé", "verb", "lựa chọn", "毕业后他选择留在本地创业。", "Sau khi tốt nghiệp anh ấy chọn ở lại địa phương khởi nghiệp.", "career"),
+    ("HSK 3", "容易", "róngyì", "adjective", "dễ dàng", "养成好习惯并不容易，但值得坚持。", "Hình thành thói quen tốt không dễ, nhưng đáng để kiên trì.", "habits"),
+    ("HSK 3", "清楚", "qīngchu", "adjective", "rõ ràng", "老师把这个语法点讲得很清楚。", "Cô giáo giảng điểm ngữ pháp này rất rõ ràng.", "education"),
+    ("HSK 3", "必须", "bìxū", "adverb", "phải, bắt buộc phải", "进入实验室必须遵守安全规定。", "Khi vào phòng thí nghiệm bắt buộc phải tuân thủ quy định an toàn.", "rules"),
+    # ------------------------------------------------------------------
+    # HSK 4 (20 entries)
+    # ------------------------------------------------------------------
+    ("HSK 4", "交流", "jiāoliú", "verb", "giao lưu, trao đổi", "经常和母语者交流有助于提升语感。", "Thường xuyên trao đổi với người bản xứ giúp nâng cao cảm nhận ngôn ngữ.", "communication"),
+    ("HSK 4", "经验", "jīngyàn", "noun", "kinh nghiệm", "他在项目管理方面有丰富的经验。", "Anh ấy có kinh nghiệm phong phú về quản lý dự án.", "career"),
+    ("HSK 4", "责任", "zérèn", "noun", "trách nhiệm", "团队成员应当共同承担责任。", "Thành viên nhóm cần cùng nhau gánh vác trách nhiệm.", "workplace"),
+    ("HSK 4", "安排", "ānpái", "verb", "sắp xếp, bố trí", "请合理安排工作和休息时间。", "Hãy sắp xếp hợp lý thời gian làm việc và nghỉ ngơi.", "productivity"),
+    ("HSK 4", "坚持", "jiānchí", "verb", "kiên trì, bền bỉ", "只要坚持复习，词汇量就会稳步增长。", "Chỉ cần kiên trì ôn tập, vốn từ vựng sẽ tăng đều đặn.", "learning"),
+    ("HSK 4", "积累", "jīlěi", "verb", "tích lũy", "写作能力需要长期阅读和积累。", "Kỹ năng viết đòi hỏi đọc và tích lũy lâu dài.", "learning"),
+    ("HSK 4", "说明", "shuōmíng", "verb", "giải thích, chứng tỏ", "这些数据说明新方案效果很好。", "Những số liệu này chứng tỏ phương án mới rất hiệu quả.", "analysis"),
+    ("HSK 4", "态度", "tàidu", "noun", "thái độ", "积极的态度能帮我们渡过难关。", "Thái độ tích cực có thể giúp chúng ta vượt qua khó khăn.", "workplace"),
+    ("HSK 4", "压力", "yālì", "noun", "áp lực", "适量运动是缓解学习压力的好办法。", "Vận động vừa sức là cách tốt để giải tỏa áp lực học tập.", "wellbeing"),
+    ("HSK 4", "信任", "xìnrèn", "verb", "tin tưởng, tín nhiệm", "诚实守信才能赢得客户的信任。", "Trung thực giữ chữ tín mới có thể giành được sự tin tưởng của khách hàng.", "business"),
+    ("HSK 4", "适应", "shìyìng", "verb", "thích nghi, thích ứng", "她只用了一个月就适应了新环境。", "Cô ấy chỉ mất một tháng để thích nghi với môi trường mới.", "life"),
+    ("HSK 4", "证明", "zhèngmíng", "verb", "chứng minh", "实践证明这个方法既省时又可靠。", "Thực tiễn chứng minh phương pháp này vừa tiết kiệm thời gian vừa đáng tin cậy.", "research"),
+    ("HSK 4", "建议", "jiànyì", "noun", "đề nghị, lời khuyên", "非常感谢你提出这么实用的建议。", "Rất cảm ơn bạn đã đưa ra lời khuyên thiết thực như vậy.", "communication"),
+    ("HSK 4", "标准", "biāozhǔn", "noun", "tiêu chuẩn", "所有产品出厂前都符合国际标准。", "Mọi sản phẩm trước khi xuất xưởng đều đạt tiêu chuẩn quốc tế.", "quality"),
+    ("HSK 4", "经济", "jīngjì", "noun", "kinh tế", "数字技术正在推动当地经济发展。", "Công nghệ số đang thúc đẩy kinh tế địa phương phát triển.", "economics"),
+    ("HSK 4", "技术", "jìshù", "noun", "kỹ thuật, công nghệ", "这项新技术大幅降低了能耗。", "Công nghệ mới này đã giảm mạnh mức tiêu thụ năng lượng.", "technology"),
+    ("HSK 4", "详细", "xiángxì", "adjective", "chi tiết, tỉ mỉ", "请把故障原因详细写进报告里。", "Xin hãy viết chi tiết nguyên nhân sự cố vào báo cáo.", "workplace"),
+    ("HSK 4", "丰富", "fēngfù", "adjective", "phong phú", "这家图书馆的中文藏书非常丰富。", "Kho sách tiếng Trung của thư viện này rất phong phú.", "education"),
+    ("HSK 4", "仔细", "zǐxì", "adjective", "cẩn thận, kỹ lưỡng", "签合同前一定要仔细核对条款。", "Trước khi ký hợp đồng nhất định phải kiểm tra kỹ các điều khoản.", "business"),
+    ("HSK 4", "否则", "fǒuzé", "conjunction", "nếu không thì", "我们得早点出发，否则会赶不上火车。", "Chúng ta phải xuất phát sớm, nếu không sẽ lỡ tàu.", "discourse"),
+    # ------------------------------------------------------------------
+    # HSK 5 (20 entries)
+    # ------------------------------------------------------------------
+    ("HSK 5", "分析", "fēnxī", "verb", "phân tích", "我们需要先分析用户反馈再改版。", "Chúng ta cần phân tích phản hồi người dùng trước khi cải tiến phiên bản.", "analysis"),
+    ("HSK 5", "评估", "pínggū", "verb", "đánh giá, thẩm định", "项目上线前必须评估潜在安全风险。", "Trước khi ra mắt dự án phải đánh giá các rủi ro bảo mật tiềm ẩn.", "management"),
+    ("HSK 5", "促进", "cùjìn", "verb", "thúc đẩy", "开放沟通有助于促进跨部门合作。", "Giao tiếp cởi mở giúp thúc đẩy hợp tác liên phòng ban.", "business"),
+    ("HSK 5", "改善", "gǎishàn", "verb", "cải thiện", "扩建绿地显著改善了社区空气质量。", "Mở rộng mảng xanh đã cải thiện rõ rệt chất lượng không khí khu dân cư.", "environment"),
+    ("HSK 5", "维持", "wéichí", "verb", "duy trì", "团队努力维持高水准的服务质量。", "Nhóm nỗ lực duy trì chất lượng dịch vụ ở mức cao.", "operations"),
+    ("HSK 5", "掌握", "zhǎngwò", "verb", "nắm vững, làm chủ", "通过反复练习，她熟练掌握了商务写作。", "Nhờ luyện tập nhiều lần, cô ấy đã nắm vững kỹ năng viết thương mại.", "learning"),
+    ("HSK 5", "忽视", "hūshì", "verb", "xem nhẹ, bỏ qua", "制定计划时不能忽视长期维护成本。", "Khi lập kế hoạch không thể xem nhẹ chi phí bảo trì dài hạn.", "management"),
+    ("HSK 5", "原则", "yuánzé", "noun", "nguyên tắc", "坚持公开透明是团队合作的基本原则。", "Giữ vững công khai minh bạch là nguyên tắc cơ bản của làm việc nhóm.", "ethics"),
+    ("HSK 5", "领域", "lǐngyù", "noun", "lĩnh vực", "她在人工智能教育领域深耕了十年。", "Cô ấy đã nghiên cứu sâu mười năm trong lĩnh vực giáo dục AI.", "career"),
+    ("HSK 5", "机制", "jīzhì", "noun", "cơ chế", "建立完善的反馈机制能及时发现问题。", "Xây dựng cơ chế phản hồi hoàn chỉnh giúp phát hiện sự cố kịp thời.", "governance"),
+    ("HSK 5", "观念", "guānniàn", "noun", "quan niệm", "随着时代进步，人们的消费观念也在转变。", "Cùng với sự phát triển của thời đại, quan niệm tiêu dùng cũng đang thay đổi.", "society"),
+    ("HSK 5", "背景", "bèijǐng", "noun", "bối cảnh, nền tảng", "理解历史背景能帮助我们读懂原文。", "Hiểu bối cảnh lịch sử giúp chúng ta đọc hiểu sâu nguyên tác.", "culture"),
+    ("HSK 5", "资源", "zīyuán", "noun", "tài nguyên, nguồn lực", "合理配置资源可以避免不必要的浪费。", "Phân bổ nguồn lực hợp lý giúp tránh lãng phí không cần thiết.", "economics"),
+    ("HSK 5", "结构", "jiégòu", "noun", "cấu trúc, kết cấu", "这篇文章的论证结构非常严谨。", "Cấu trúc lập luận của bài viết này rất chặt chẽ.", "academic"),
+    ("HSK 5", "显著", "xiǎnzhù", "adjective", "rõ rệt, nổi bật", "经过三个月训练，他的听力进步显著。", "Sau ba tháng luyện tập, kỹ năng nghe của anh ấy tiến bộ rõ rệt.", "evaluation"),
+    ("HSK 5", "合理", "hélǐ", "adjective", "hợp lý", "这个方案在成本与效果之间非常合理。", "Phương án này rất hợp lý giữa chi phí và hiệu quả.", "decision_making"),
+    ("HSK 5", "充分", "chōngfèn", "adjective", "đầy đủ, trọn vẹn", "只有准备充分，发言时才能从容不迫。", "Chỉ khi chuẩn bị đầy đủ mới có thể phát biểu ung dung tự tin.", "communication"),
+    ("HSK 5", "灵活", "línghuó", "adjective", "linh hoạt", "优秀的管理者懂得根据实际情况灵活调整。", "Nhà quản lý giỏi biết điều chỉnh linh hoạt theo tình hình thực tế.", "management"),
+    ("HSK 5", "普遍", "pǔbiàn", "adjective", "phổ biến", "远程办公在科技行业已相当普遍。", "Làm việc từ xa đã khá phổ biến trong ngành công nghệ.", "work"),
+    ("HSK 5", "然而", "rán'ér", "conjunction", "tuy nhiên, thế nhưng", "想法很吸引人，然而实施难度不小。", "Ý tưởng rất hấp dẫn, tuy nhiên độ khó khi triển khai không hề nhỏ.", "discourse"),
+    # ------------------------------------------------------------------
+    # HSK 6 (20 entries)
+    # ------------------------------------------------------------------
+    ("HSK 6", "统筹", "tǒngchóu", "verb", "điều phối tổng thể", "这项改革需要统筹各方利益与长远目标。", "Cuộc cải cách này đòi hỏi điều phối tổng thể lợi ích các bên và mục tiêu dài hạn.", "governance"),
+    ("HSK 6", "剖析", "pōuxī", "verb", "mổ xẻ, phân tích sâu sắc", "论文深刻剖析了城乡教育差距的成因。", "Bài luận mổ xẻ sâu sắc nguyên nhân chênh lệch giáo dục thành thị và nông thôn.", "academic"),
+    ("HSK 6", "阐明", "chǎnmíng", "verb", "trình bày sáng tỏ, làm rõ", "他在开篇便清晰阐明了研究的核心假设。", "Ngay phần mở đầu, ông đã làm rõ giả thuyết cốt lõi của nghiên cứu.", "academic"),
+    ("HSK 6", "遏制", "èzhì", "verb", "kiềm chế, ngăn chặn", "有效监管能够遏制虚假信息的蔓延。", "Giám sát hiệu quả có thể ngăn chặn sự lan rộng của thông tin sai lệch.", "policy"),
+    ("HSK 6", "权衡", "quánhéng", "verb", "cân nhắc, đong đếm lợi hại", "决策者必须权衡短期收益与生态代价。", "Người ra quyết định phải cân nhắc giữa lợi ích ngắn hạn và cái giá sinh thái.", "decision_making"),
+    ("HSK 6", "巩固", "gǒnggù", "verb", "củng cố", "定期复盘有助于巩固长期记忆。", "Ôn tập định kỳ giúp củng cố trí nhớ dài hạn.", "learning"),
+    ("HSK 6", "弊端", "bìduān", "noun", "tệ nạn, mặt bất cập", "单一指标考核往往带来形式主义的弊端。", "Đánh giá theo một chỉ số duy nhất thường kéo theo bất cập của chủ nghĩa hình thức.", "governance"),
+    ("HSK 6", "共识", "gòngshí", "noun", "sự đồng thuận", "经过多轮协商，与会各方终于达成共识。", "Sau nhiều vòng thương lượng, các bên tham dự cuối cùng đã đạt được đồng thuận.", "diplomacy"),
+    ("HSK 6", "瓶颈", "píngjǐng", "noun", "nút thắt cổ chai", "人才短缺已成为产业升级的主要瓶颈。", "Thiếu hụt nhân lực đã trở thành nút thắt chính của quá trình nâng cấp ngành.", "economics"),
+    ("HSK 6", "素养", "sùyǎng", "noun", "tố chất, năng lực nền tảng", "数字时代尤其需要提升公民的媒介素养。", "Thời đại số đặc biệt cần nâng cao năng lực truyền thông của công dân.", "education"),
+    ("HSK 6", "严谨", "yánjǐn", "adjective", "nghiêm ngặt, chặt chẽ", "科研工作要求态度严谨，容不得半点马虎。", "Nghiên cứu khoa học đòi hỏi thái độ chặt chẽ, không chấp nhận chút cẩu thả nào.", "research"),
+    ("HSK 6", "敏锐", "mǐnruì", "adjective", "nhạy bén, sắc sảo", "她对市场趋势有着极为敏锐的洞察力。", "Cô ấy có khả năng nhìn nhận cực kỳ nhạy bén về xu hướng thị trường.", "business"),
+    ("HSK 6", "匮乏", "kuìfá", "adjective", "khan hiếm, thiếu thốn", "偏远地区仍面临优质医疗资源匮乏的难题。", "Vùng sâu vùng xa vẫn đối mặt bài toán thiếu thốn nguồn lực y tế chất lượng cao.", "society"),
+    ("HSK 6", "根深蒂固", "gēnshēn-dìgù", "idiom", "ăn sâu bám rễ", "打破根深蒂固的偏见需要教育与制度并进。", "Phá bỏ định kiến ăn sâu bám rễ đòi hỏi giáo dục và thể chế song hành.", "sociology"),
+    ("HSK 6", "举足轻重", "jǔzú-qīngzhòng", "idiom", "có tầm ảnh hưởng then chốt", "基础研究在国家创新体系中举足轻重。", "Nghiên cứu cơ bản giữ vai trò then chốt trong hệ thống đổi mới quốc gia.", "academic"),
+    ("HSK 6", "未雨绸缪", "wèiyǔ-chóumóu", "idiom", "lo xa, chuẩn bị trước khi sự cố xảy ra", "企业应当未雨绸缪，提前建立数据备份机制。", "Doanh nghiệp nên lo xa, xây dựng trước cơ chế sao lưu dữ liệu.", "risk_management"),
+    ("HSK 6", "一举两得", "yījǔ-liǎngdé", "idiom", "một công đôi việc", "骑车通勤既环保又锻炼身体，真是一举两得。", "Đạp xe đi làm vừa bảo vệ môi trường vừa rèn luyện sức khỏe, đúng là một công đôi việc.", "daily_life"),
+    ("HSK 6", "实事求是", "shíshì-qiúshì", "idiom", "thực tế cầu thị, bám sát sự thật", "审计报告必须实事求是，用证据说话。", "Báo cáo kiểm toán phải bám sát sự thật, nói chuyện bằng bằng chứng.", "ethics"),
+    ("HSK 6", "因地制宜", "yīndì-zhìyí", "idiom", "tùy đặc thù địa phương mà áp dụng phù hợp", "城市更新应因地制宜，避免千城一面。", "Chỉnh trang đô thị nên tùy đặc thù từng nơi, tránh rập khuôn giống hệt nhau.", "urban_planning"),
+    ("HSK 6", "潜移默化", "qiányí-mòhuà", "idiom", "thấm dần một cách lặng lẽ, mưa dầm thấm lâu", "家庭阅读氛围对孩子的成长起着潜移默化的作用。", "Không khí đọc sách trong gia đình có tác động thấm dần lặng lẽ đến sự trưởng thành của trẻ.", "education"),
+]

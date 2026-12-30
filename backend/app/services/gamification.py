@@ -408,14 +408,9 @@ def _compute_achievement_metrics(db: Session, user_id: int) -> dict[str, int]:
     lessons_count = int(
         db.scalar(select(func.count(LessonProgress.lesson_key)).where(LessonProgress.user_id == user_id)) or 0
     )
-    vocab_count = int(
-        db.scalar(
-            select(func.count(WordState.word_id)).where(
-                WordState.user_id == user_id, WordState.due_at.is_not(None)
-            )
-        )
-        or 0
-    )
+    from app.services.vocabulary import get_unified_vocab_metrics_for_user
+
+    vocab_count = get_unified_vocab_metrics_for_user(db, user_id)["tracked_words"]
     activities = list(db.scalars(select(Activity).where(Activity.user_id == user_id)))
     skills = list(db.scalars(select(SkillAttempt).where(SkillAttempt.user_id == user_id)))
 
