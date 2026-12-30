@@ -20,7 +20,7 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 from app.core.config import settings
 from app.db.base import Base
-from app.models import admin_cms, ai_tutor, analytics, curriculum, gamification, learning, notifications, placement, skill, study, user  # noqa: F401
+from app.models import admin_cms, ai_tutor, analytics, curriculum, gamification, learning, listening, notifications, placement, skill, study, user, vocabulary  # noqa: F401
 
 migration_url = settings.database_url_unpooled or settings.database_url
 config.set_main_option("sqlalchemy.url", migration_url.replace("%", "%%"))

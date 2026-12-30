@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button, Card, EmptyState, Input, Loading, Toast } from '../components/ui'
 import AdminCurriculumTab from '../components/AdminCurriculumTab'
+import { AdminVocabularyTab } from '../components/AdminVocabularyTab'
 import { useAuth } from '../hooks/useAuth'
 import { api } from '../services/api'
 import type {
@@ -10,7 +11,6 @@ import type {
   CMSCourse,
   CMSQuestion,
   CMSSkill,
-  CMSVocab,
   PublishStatus,
 } from '../types/admin'
 
@@ -31,17 +31,17 @@ type SectionId =
   | 'audit_logs'
   | 'settings'
 
-const SECTIONS: { id: SectionId; label: string; adminOnly?: boolean }[] = [
+const SECTIONS: { id: SectionId; label: string; adminOnly?: boolean; contentStaffOnly?: boolean }[] = [
   { id: 'dashboard', label: 'Dashboard' },
-  { id: 'curricula_v2', label: 'Giáo trình (7 ngôn ngữ)' },
+  { id: 'curricula_v2', label: 'Giáo trình (7 ngôn ngữ)', contentStaffOnly: true },
   { id: 'users', label: 'Người dùng', adminOnly: true },
-  { id: 'courses', label: 'Khóa học & Bài học' },
-  { id: 'vocabulary', label: 'Từ vựng' },
-  { id: 'grammar', label: 'Ngữ pháp' },
-  { id: 'listening', label: 'Nghe' },
-  { id: 'reading', label: 'Đọc' },
-  { id: 'questions', label: 'Ngân hàng câu hỏi' },
-  { id: 'placement', label: 'Placement Test' },
+  { id: 'courses', label: 'Khóa học & Bài học', contentStaffOnly: true },
+  { id: 'vocabulary', label: 'Từ vựng', contentStaffOnly: true },
+  { id: 'grammar', label: 'Ngữ pháp', contentStaffOnly: true },
+  { id: 'listening', label: 'Nghe', contentStaffOnly: true },
+  { id: 'reading', label: 'Đọc', contentStaffOnly: true },
+  { id: 'questions', label: 'Ngân hàng câu hỏi', contentStaffOnly: true },
+  { id: 'placement', label: 'Placement Test', contentStaffOnly: true },
   { id: 'ai_tutor', label: 'AI Tutor', adminOnly: true },
   { id: 'gamification', label: 'Gamification', adminOnly: true },
   { id: 'notifications', label: 'Thông báo', adminOnly: true },
@@ -65,13 +65,13 @@ export default function Admin() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
+  const [vocabRefreshKey, setVocabRefreshKey] = useState(0)
 
   // Data slices
   const [dash, setDash] = useState<AdminDashboardData>()
   const [users, setUsers] = useState<{ items: AdminUserItem[]; total: number }>()
   const [userSearch, setUserSearch] = useState('')
   const [courses, setCourses] = useState<{ items: CMSCourse[]; total: number }>()
-  const [vocabs, setVocabs] = useState<{ items: CMSVocab[]; total: number }>()
   const [skills, setSkills] = useState<{ items: CMSSkill[]; total: number }>()
   const [questions, setQuestions] = useState<{ items: CMSQuestion[]; total: number }>()
   const [placement, setPlacement] = useState<Record<string, unknown>>()
@@ -94,7 +94,9 @@ export default function Admin() {
       else if (section === 'users')
         setUsers(await api(`/admin/users?search=${encodeURIComponent(userSearch)}&limit=30`))
       else if (section === 'courses') setCourses(await api('/admin/courses?limit=30'))
-      else if (section === 'vocabulary') setVocabs(await api('/admin/vocabularies?limit=30'))
+      else if (section === 'vocabulary') {
+        setVocabRefreshKey(k => k + 1)
+      }
       else if (section === 'grammar' || section === 'listening' || section === 'reading')
         setSkills(await api(`/admin/skills/${section}?limit=30`))
       else if (section === 'questions') setQuestions(await api('/admin/questions?bank_type=practice&limit=30'))
@@ -133,7 +135,8 @@ export default function Admin() {
   }
 
   const isAdmin = user.role === 'admin'
-  const visibleSections = SECTIONS.filter(s => !s.adminOnly || isAdmin)
+  const isContentStaff = user.role === 'admin' || user.role === 'content_manager'
+  const visibleSections = SECTIONS.filter(s => (!s.adminOnly || isAdmin) && (!s.contentStaffOnly || isContentStaff))
 
   const handleCreateCourse = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -149,28 +152,6 @@ export default function Admin() {
       })
       e.currentTarget.reset()
       showToast('Đã tạo khóa học nháp.')
-      loadSection()
-    } catch (err) {
-      setError((err as Error).message)
-    }
-  }
-
-  const handleCreateVocab = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const f = new FormData(e.currentTarget)
-    try {
-      await api('/admin/vocabularies', 'POST', {
-        language: 'en',
-        cefr_level: 'A1',
-        word: f.get('word'),
-        reading: f.get('reading'),
-        pos: f.get('pos'),
-        meaning: f.get('meaning'),
-        example: f.get('example'),
-        topic: f.get('topic'),
-      })
-      e.currentTarget.reset()
-      showToast('Đã thêm từ vựng mới.')
       loadSection()
     } catch (err) {
       setError((err as Error).message)
@@ -501,46 +482,9 @@ export default function Admin() {
             </div>
           )}
 
-          {/* 13.5 VOCABULARY MANAGEMENT */}
-          {section === 'vocabulary' && vocabs && (
-            <div className="grid gap-4">
-              <Card>
-                <h2 className="mb-3 text-lg">Thêm từ vựng A1</h2>
-                <form onSubmit={handleCreateVocab} className="grid gap-3 sm:grid-cols-3">
-                  <Input name="word" label="Từ tiếng Anh" required />
-                  <Input name="reading" label="Phiên âm IPA" />
-                  <Input name="pos" label="Loại từ" />
-                  <Input name="meaning" label="Nghĩa tiếng Việt" required />
-                  <Input name="topic" label="Chủ đề" />
-                  <Input name="example" label="Câu ví dụ A1" />
-                  <Button type="submit">Thêm từ (nháp)</Button>
-                </form>
-              </Card>
-              {vocabs.items.length === 0 ? (
-                <EmptyState title="Chưa có từ vựng CMS" hint="Thêm từ mới bằng biểu mẫu trên." />
-              ) : (
-                <div className="grid gap-2">
-                  {vocabs.items.map(v => (
-                    <Card key={v.id}>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_BADGE[v.status]}`}>{v.status}</span>
-                          <p className="mt-1 font-semibold">{v.word} <span className="font-normal text-muted">{v.reading} · {v.meaning}</span></p>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button variant="ghost" onClick={async () => { await api(`/admin/vocabularies/${v.id}/status`, 'PATCH', { status: v.status === 'published' ? 'draft' : 'published' }); loadSection() }}>
-                            {v.status === 'published' ? 'Thu hồi' : 'Xuất bản'}
-                          </Button>
-                          <Button variant="ghost" onClick={async () => { if (!window.confirm(`Xóa/lưu trữ từ "${v.word}"?`)) return; await api(`/admin/vocabularies/${v.id}`, 'DELETE'); loadSection() }}>
-                            Xóa
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </div>
+          {/* 25B UNIFIED VOCABULARY MANAGEMENT */}
+          {section === 'vocabulary' && isContentStaff && (
+            <AdminVocabularyTab onToast={showToast} refreshKey={vocabRefreshKey} />
           )}
 
           {/* 13.6 GRAMMAR / LISTENING / READING */}

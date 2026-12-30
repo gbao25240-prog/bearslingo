@@ -1,0 +1,148 @@
+"""Batch 7 (Part 27) – Curated Spanish CEFR vocabulary expansion (A1–C2, 120 entries).
+
+Framework: CEFR A1–C2 (aligned with DELE progression), consistent standard Spanish IPA.
+Tuple format: (level_code, word, ipa, pos, meaning_vi, example, example_vi, topic)
+"""
+
+from __future__ import annotations
+
+ES_CEFR_PACK: list[tuple[str, str, str, str, str, str, str, str]] = [
+    # ------------------------------------------------------------------
+    # CEFR A1 (20 entries)
+    # ------------------------------------------------------------------
+    ("A1", "la familia", "/la faˈmilja/", "noun", "gia đình", "Mi familia vive en una ciudad tranquila.", "Gia đình tôi sống ở một thành phố yên tĩnh.", "family"),
+    ("A1", "el amigo", "/el aˈmiɣo/", "noun", "người bạn", "Tomo café con un amigo los domingos.", "Chủ nhật tôi uống cà phê cùng một người bạn.", "people"),
+    ("A1", "el trabajo", "/el tɾaˈβaxo/", "noun", "công việc", "Empiezo mi trabajo a las nueve.", "Tôi bắt đầu công việc lúc chín giờ.", "work"),
+    ("A1", "la casa", "/la ˈkasa/", "noun", "ngôi nhà", "Mi casa está cerca del parque.", "Nhà tôi ở gần công viên.", "housing"),
+    ("A1", "el agua", "/el ˈaɣwa/", "noun", "nước", "Bebo mucha agua durante el día.", "Tôi uống nhiều nước trong ngày.", "food"),
+    ("A1", "la comida", "/la koˈmiða/", "noun", "đồ ăn, bữa ăn", "La comida española es muy variada.", "Ẩm thực Tây Ban Nha rất đa dạng.", "food"),
+    ("A1", "el tiempo", "/el ˈtjempo/", "noun", "thời gian; thời tiết", "Hoy hace buen tiempo en Madrid.", "Hôm nay thời tiết ở Madrid rất đẹp.", "time"),
+    ("A1", "la estación", "/la estaˈsjon/", "noun", "nhà ga; mùa", "La estación de tren está a cinco minutos.", "Ga tàu cách đây năm phút.", "transport"),
+    ("A1", "hablar", "/aˈβlaɾ/", "verb", "nói", "¿Puedes hablar un poco más despacio?", "Bạn có thể nói chậm hơn một chút không?", "communication"),
+    ("A1", "estudiar", "/estuˈðjaɾ/", "verb", "học tập", "Estudio español veinte minutos cada día.", "Tôi học tiếng Tây Ban Nha hai mươi phút mỗi ngày.", "education"),
+    ("A1", "leer", "/leˈeɾ/", "verb", "đọc", "Me gusta leer noticias por la mañana.", "Tôi thích đọc tin tức vào buổi sáng.", "daily_life"),
+    ("A1", "escribir", "/eskɾiˈβiɾ/", "verb", "viết", "Escribo las palabras nuevas en mi cuaderno.", "Tôi viết từ mới vào vở của mình.", "learning"),
+    ("A1", "escuchar", "/eskuˈtʃaɾ/", "verb", "nghe, lắng nghe", "Escucho música mientras camino.", "Tôi nghe nhạc trong lúc đi bộ.", "daily_life"),
+    ("A1", "comer", "/koˈmeɾ/", "verb", "ăn", "Comemos fruta fresca todos los días.", "Chúng tôi ăn trái cây tươi mỗi ngày.", "food"),
+    ("A1", "vivir", "/biˈβiɾ/", "verb", "sống", "Ella vive en Valencia desde el año pasado.", "Cô ấy sống ở Valencia từ năm ngoái.", "housing"),
+    ("A1", "comprar", "/komˈpɾaɾ/", "verb", "mua", "Voy al mercado para comprar verduras.", "Tôi đi chợ để mua rau.", "shopping"),
+    ("A1", "contento", "/konˈtento/", "adjective", "vui vẻ, hài lòng", "Estoy muy contento con mi progreso.", "Tôi rất hài lòng với sự tiến bộ của mình.", "emotions"),
+    ("A1", "grande", "/ˈɡɾande/", "adjective", "lớn, rộng", "La biblioteca universitaria es muy grande.", "Thư viện đại học rất rộng lớn.", "places"),
+    ("A1", "nuevo", "/ˈnweβo/", "adjective", "mới", "Tengo un diccionario nuevo en casa.", "Tôi có một cuốn từ điển mới ở nhà.", "daily_life"),
+    ("A1", "hoy", "/oj/", "adverb", "hôm nay", "Hoy tenemos clase de conversación.", "Hôm nay chúng ta có tiết luyện hội thoại.", "time"),
+    # ------------------------------------------------------------------
+    # CEFR A2 (20 entries)
+    # ------------------------------------------------------------------
+    ("A2", "la cita", "/la ˈsita/", "noun", "cuộc hẹn", "Tengo una cita con el dentista el lunes.", "Thứ Hai tôi có hẹn với nha sĩ.", "daily_life"),
+    ("A2", "el barrio", "/el ˈbarjo/", "noun", "khu phố", "Este barrio tiene muchas cafeterías tranquilas.", "Khu phố này có nhiều quán cà phê yên tĩnh.", "city_life"),
+    ("A2", "la salud", "/la saˈluð/", "noun", "sức khỏe", "Dormir bien es fundamental para la salud.", "Ngủ ngon rất quan trọng cho sức khỏe.", "health"),
+    ("A2", "el billete", "/el biˈʝete/", "noun", "vé (tàu/máy bay); tờ tiền", "Compré el billete de ida y vuelta por internet.", "Tôi đã mua vé khứ hồi qua mạng.", "travel"),
+    ("A2", "el horario", "/el oˈɾaɾjo/", "noun", "thời khóa biểu, lịch trình", "Consulté el horario de los autobuses antes de salir.", "Tôi đã xem lịch xe buýt trước khi ra ngoài.", "transport"),
+    ("A2", "la costumbre", "/la kosˈtumbɾe/", "noun", "thói quen, phong tục", "En España es costumbre cenar bastante tarde.", "Ở Tây Ban Nha có thói quen ăn tối khá muộn.", "culture"),
+    ("A2", "explicar", "/ekspliˈkaɾ/", "verb", "giải thích", "La profesora explica la gramática con ejemplos claros.", "Cô giáo giải thích ngữ pháp bằng ví dụ rõ ràng.", "education"),
+    ("A2", "preparar", "/pɾepaˈɾaɾ/", "verb", "chuẩn bị", "Estoy preparando una presentación para el viernes.", "Tôi đang chuẩn bị bài thuyết trình cho thứ Sáu.", "work"),
+    ("A2", "elegir", "/eleˈxiɾ/", "verb", "chọn lựa", "Puedes elegir el nivel que prefieras.", "Bạn có thể chọn trình độ bạn muốn.", "learning"),
+    ("A2", "ayudar", "/aʝuˈðaɾ/", "verb", "giúp đỡ", "Gracias por ayudarme a practicar la pronunciación.", "Cảm ơn bạn đã giúp tôi luyện phát âm.", "social"),
+    ("A2", "entender", "/entenˈdeɾ/", "verb", "hiểu", "Ahora entiendo mucho mejor las conversaciones rápidas.", "Bây giờ tôi hiểu các đoạn hội thoại nhanh tốt hơn nhiều.", "communication"),
+    ("A2", "esperar", "/espeˈɾaɾ/", "verb", "chờ đợi; hy vọng", "Te espero en la entrada del museo.", "Tôi đợi bạn ở cổng bảo tàng.", "daily_life"),
+    ("A2", "olvidar", "/olβiˈðaɾ/", "verb", "quên", "No olvides llevar tu documento de identidad.", "Đừng quên mang theo giấy tờ tùy thân.", "travel"),
+    ("A2", "cambiar", "/kamˈbjaɾ/", "verb", "thay đổi, đổi", "Tuve que cambiar la fecha del viaje.", "Tôi phải đổi ngày đi du lịch.", "travel"),
+    ("A2", "cómodo", "/ˈkomoðo/", "adjective", "thoải mái", "Esta silla es muy cómoda para estudiar.", "Chiếc ghế này rất thoải mái để ngồi học.", "daily_life"),
+    ("A2", "barato", "/baˈɾato/", "adjective", "rẻ", "El menú del día es saludable y barato.", "Thực đơn theo ngày vừa lành mạnh vừa rẻ.", "food"),
+    ("A2", "útil", "/ˈutil/", "adjective", "hữu ích", "Las tarjetas de repaso son muy útiles para memorizar.", "Thẻ ôn tập rất hữu ích để ghi nhớ.", "learning"),
+    ("A2", "a menudo", "/a meˈnuðo/", "adverb", "thường xuyên", "A menudo paseamos por el río al atardecer.", "Chúng tôi thường đi dạo dọc bờ sông lúc hoàng hôn.", "habits"),
+    ("A2", "pronto", "/ˈpɾonto/", "adverb", "sớm", "Si salimos pronto, llegaremos sin tráfico.", "Nếu xuất phát sớm, chúng ta sẽ tới mà không kẹt xe.", "time"),
+    ("A2", "juntos", "/ˈxuntos/", "adverb", "cùng nhau", "Preparamos el examen juntos en la biblioteca.", "Chúng tôi cùng nhau ôn thi ở thư viện.", "education"),
+    # ------------------------------------------------------------------
+    # CEFR B1 (20 entries)
+    # ------------------------------------------------------------------
+    ("B1", "el medio ambiente", "/el ˈmeðjo amˈbjente/", "noun", "môi trường tự nhiên", "Usar transporte público ayuda a cuidar el medio ambiente.", "Dùng giao thông công cộng giúp bảo vệ môi trường.", "environment"),
+    ("B1", "la experiencia", "/la ekspeˈɾjensja/", "noun", "kinh nghiệm, trải nghiệm", "Trabajar en un equipo internacional fue una gran experiencia.", "Làm việc trong nhóm quốc tế là trải nghiệm tuyệt vời.", "career"),
+    ("B1", "la responsabilidad", "/la responsaβiliˈðað/", "noun", "trách nhiệm", "Cada integrante asume su responsabilidad en el proyecto.", "Mỗi thành viên đảm nhận trách nhiệm của mình trong dự án.", "workplace"),
+    ("B1", "la confianza", "/la komˈfjansa/", "noun", "sự tự tin, niềm tin", "Hablar en voz alta aumenta la confianza al comunicarse.", "Nói thành tiếng giúp tăng sự tự tin khi giao tiếp.", "learning"),
+    ("B1", "el consejo", "/el konˈsexo/", "noun", "lời khuyên", "Seguí tu consejo y organicé mejor mi horario.", "Tôi đã làm theo lời khuyên của bạn và sắp xếp lịch tốt hơn.", "communication"),
+    ("B1", "el objetivo", "/el oβxeˈtiβo/", "noun", "mục tiêu", "Nuestro objetivo es terminar este módulo antes del domingo.", "Mục tiêu của chúng tôi là hoàn thành chương này trước Chủ nhật.", "goals"),
+    ("B1", "mejorar", "/mexoˈɾaɾ/", "verb", "cải thiện, nâng cao", "Leer artículos breves me ayuda a mejorar el vocabulario.", "Đọc bài báo ngắn giúp tôi cải thiện vốn từ vựng.", "learning"),
+    ("B1", "resolver", "/resolˈβeɾ/", "verb", "giải quyết", "Con diálogo abierto podemos resolver cualquier malentendido.", "Với đối thoại cởi mở chúng ta có thể giải quyết mọi hiểu lầm.", "problem_solving"),
+    ("B1", "proponer", "/pɾopoˈneɾ/", "verb", "đề xuất", "Quiero proponer una nueva dinámica para la clase.", "Tôi muốn đề xuất một hoạt động mới cho lớp học.", "education"),
+    ("B1", "participar", "/paɾtisiˈpaɾ/", "verb", "tham gia", "Varios vecinos participaron en la limpieza del parque.", "Nhiều người dân trong khu đã tham gia dọn vệ sinh công viên.", "community"),
+    ("B1", "decidir", "/desiˈðiɾ/", "verb", "quyết định", "Todavía no he decidido qué curso tomar el próximo trimestre.", "Tôi vẫn chưa quyết định học khóa nào vào học kỳ tới.", "decision_making"),
+    ("B1", "adaptarse", "/aðapˈtaɾse/", "verb", "thích nghi", "Me adapté rápido al ritmo de la nueva empresa.", "Tôi đã thích nghi nhanh với nhịp độ của công ty mới.", "work"),
+    ("B1", "comprobar", "/kompɾoˈβaɾ/", "verb", "kiểm tra, xác minh", "Conviene comprobar los datos antes de publicar el informe.", "Nên kiểm tra lại số liệu trước khi công bố báo cáo.", "workplace"),
+    ("B1", "convencer", "/kombenˈseɾ/", "verb", "thuyết phục", "Sus ejemplos concretos lograron convencer al comité.", "Những ví dụ cụ thể của cô ấy đã thuyết phục được hội đồng.", "communication"),
+    ("B1", "eficaz", "/efiˈkas/", "adjective", "hiệu quả", "Repasar poco cada día es más eficaz que estudiar todo de golpe.", "Ôn mỗi ngày một ít hiệu quả hơn học dồn một lúc.", "learning"),
+    ("B1", "cotidiano", "/kotiˈðjano/", "adjective", "thường nhật, hằng ngày", "El diálogo refleja situaciones de la vida cotidiana.", "Đoạn hội thoại phản ánh các tình huống đời sống hằng ngày.", "daily_life"),
+    ("B1", "fiable", "/ˈfjaβle/", "adjective", "đáng tin cậy", "Busca siempre fuentes fiables cuando leas noticias en redes.", "Luôn tìm nguồn đáng tin cậy khi đọc tin trên mạng xã hội.", "media"),
+    ("B1", "sin embargo", "/sin emˈbaɾɣo/", "conjunction", "tuy nhiên", "El plan parece sencillo; sin embargo, exige mucha constancia.", "Kế hoạch có vẻ đơn giản; tuy nhiên đòi hỏi sự kiên trì cao.", "discourse"),
+    ("B1", "a pesar de", "/a peˈsaɾ ðe/", "preposition", "mặc dù, bất chấp", "Salieron a correr a pesar del frío matinal.", "Họ vẫn ra ngoài chạy bộ bất chấp cái lạnh buổi sáng.", "discourse"),
+    ("B1", "además", "/aðeˈmas/", "adverb", "ngoài ra, hơn nữa", "El piso es luminoso; además, está bien conectado en metro.", "Căn hộ rất sáng; ngoài ra còn kết nối thuận tiện với tàu điện ngầm.", "housing"),
+    # ------------------------------------------------------------------
+    # CEFR B2 (20 entries)
+    # ------------------------------------------------------------------
+    ("B2", "el desafío", "/el desaˈfio/", "noun", "thách thức", "Reducir las emisiones urbanas supone un desafío complejo.", "Giảm khí thải đô thị là một thách thức phức tạp.", "environment"),
+    ("B2", "el enfoque", "/el emˈfoke/", "noun", "cách tiếp cận, góc tiếp cận", "Este enfoque combina teoría clara con práctica inmediata.", "Cách tiếp cận này kết hợp lý thuyết rõ ràng với thực hành ngay.", "education"),
+    ("B2", "la transparencia", "/la tɾanspaˈɾensja/", "noun", "tính minh bạch", "La transparencia institucional fortalece la confianza pública.", "Tính minh bạch thể chế củng cố niềm tin công chúng.", "governance"),
+    ("B2", "el equilibrio", "/el ekiˈliβɾjo/", "noun", "sự cân bằng", "El bienestar depende del equilibrio entre esfuerzo y descanso.", "Sức khỏe tinh thần phụ thuộc vào sự cân bằng giữa nỗ lực và nghỉ ngơi.", "wellbeing"),
+    ("B2", "el impacto", "/el imˈpakto/", "noun", "tác động, ảnh hưởng mạnh", "Se evaluó el impacto económico de la nueva línea ferroviaria.", "Đã đánh giá tác động kinh tế của tuyến đường sắt mới.", "economics"),
+    ("B2", "evaluar", "/eβaˈlwaɾ/", "verb", "đánh giá", "Debemos evaluar los resultados con criterios objetivos.", "Chúng ta phải đánh giá kết quả bằng các tiêu chí khách quan.", "evaluation"),
+    ("B2", "fomentar", "/fomenˈtaɾ/", "verb", "thúc đẩy, khuyến khích", "Las bibliotecas locales fomentan la lectura entre los jóvenes.", "Thư viện địa phương thúc đẩy thói quen đọc sách trong giới trẻ.", "culture"),
+    ("B2", "garantizar", "/ɡaɾantiˈsaɾ/", "verb", "bảo đảm", "Estas pruebas garantizan la calidad antes del lanzamiento.", "Các bài kiểm thử này bảo đảm chất lượng trước khi phát hành.", "engineering"),
+    ("B2", "plantear", "/planteˈaɾ/", "verb", "nêu lên, đặt ra (vấn đề/đề xuất)", "La autora plantea preguntas muy oportunas sobre el aprendizaje digital.", "Tác giả đặt ra những câu hỏi rất đúng lúc về học tập số.", "academic"),
+    ("B2", "cuestionar", "/kwestjoˈnaɾ/", "verb", "đặt nghi vấn, chất vấn phản biện", "Un lector crítico cuestiona los titulares demasiado sensacionalistas.", "Người đọc có tư duy phản biện luôn đặt nghi vấn trước tiêu đề quá giật gân.", "media"),
+    ("B2", "sostenible", "/sosteˈniβle/", "adjective", "bền vững", "Apostamos por un modelo turístico más sostenible.", "Chúng tôi hướng tới một mô hình du lịch bền vững hơn.", "sustainability"),
+    ("B2", "pertinente", "/peɾtiˈnente/", "adjective", "phù hợp, xác đáng", "Su observación resultó muy pertinente para mejorar el diseño.", "Nhận xét của bạn rất xác đáng để cải thiện thiết kế.", "communication"),
+    ("B2", "notable", "/noˈtaβle/", "adjective", "đáng kể, nổi bật", "En seis meses logró un avance notable en comprensión auditiva.", "Trong sáu tháng anh ấy đạt tiến bộ đáng kể về nghe hiểu.", "learning"),
+    ("B2", "flexible", "/flekˈsiβle/", "adjective", "linh hoạt", "Un horario flexible facilita compatibilizar estudio y empleo.", "Lịch trình linh hoạt giúp dễ kết hợp việc học và công việc.", "work"),
+    ("B2", "contradictorio", "/kontɾaðikˈtoɾjo/", "adjective", "mâu thuẫn nhau", "Los dos informes presentan conclusiones contradictorias.", "Hai báo cáo đưa ra các kết luận mâu thuẫn nhau.", "research"),
+    ("B2", "la medida", "/la meˈðiða/", "noun", "biện pháp; mức độ", "Las medidas preventivas redujeron los accidentes laborales.", "Các biện pháp phòng ngừa đã giảm tai nạn lao động.", "safety"),
+    ("B2", "el criterio", "/el kɾiˈteɾjo/", "noun", "tiêu chí, chuẩn mực phán đoán", "Definimos criterios claros para seleccionar los textos.", "Chúng tôi xác định tiêu chí rõ ràng để chọn lọc văn bản.", "methodology"),
+    ("B2", "el consenso", "/el konˈsenso/", "noun", "sự đồng thuận", "El acuerdo se alcanzó por consenso tras tres reuniones.", "Thỏa thuận đạt được nhờ đồng thuận sau ba cuộc họp.", "negotiation"),
+    ("B2", "en cambio", "/en ˈkambjo/", "adverb", "ngược lại, trái lại", "El tren es puntual; el autobús, en cambio, suele retrasarse.", "Tàu hỏa rất đúng giờ; ngược lại xe buýt thường bị trễ.", "discourse"),
+    ("B2", "por lo tanto", "/poɾ lo ˈtanto/", "conjunction", "do đó, vì vậy", "Faltan pruebas suficientes; por lo tanto, no podemos concluir todavía.", "Chưa đủ bằng chứng; do đó chúng ta chưa thể kết luận.", "academic"),
+    # ------------------------------------------------------------------
+    # CEFR C1 (20 entries)
+    # ------------------------------------------------------------------
+    ("C1", "la brecha", "/la ˈβɾetʃa/", "noun", "khoảng cách chênh lệch, khe hở", "Urge cerrar la brecha digital entre zonas urbanas y rurales.", "Cần khẩn trương thu hẹp khoảng cách số giữa thành thị và nông thôn.", "society"),
+    ("C1", "el alcance", "/el alˈkanse/", "noun", "phạm vi, tầm ảnh hưởng", "Todavía se debate el alcance real de la inteligencia artificial en el aula.", "Người ta vẫn đang tranh luận về tầm ảnh hưởng thực sự của AI trong lớp học.", "technology"),
+    ("C1", "la coherencia", "/la koeˈɾensja/", "noun", "tính nhất quán, sự mạch lạc", "La coherencia del currículo evita repeticiones innecesarias.", "Tính nhất quán của giáo trình giúp tránh sự lặp lại không cần thiết.", "education"),
+    ("C1", "el sesgo", "/el ˈsezɣo/", "noun", "thiên kiến, độ lệch thống kê", "Una muestra equilibrada reduce el sesgo en las encuestas.", "Mẫu khảo sát cân bằng giúp giảm thiên kiến trong điều tra.", "research"),
+    ("C1", "la disyuntiva", "/la disʝunˈtiβa/", "noun", "tình thế phải chọn một trong hai", "El municipio afronta la disyuntiva entre ampliar carreteras o invertir en metro.", "Thành phố đứng trước lựa chọn giữa mở rộng đường bộ hay đầu tư tàu điện ngầm.", "urban_planning"),
+    ("C1", "matizar", "/matiˈsaɾ/", "verb", "làm rõ sắc thái, điều chỉnh nhận định cho tinh tế", "Conviene matizar esa afirmación con datos por región.", "Nên làm rõ sắc thái nhận định đó bằng dữ liệu theo từng vùng.", "discourse"),
+    ("C1", "respaldar", "/respalˈðaɾ/", "verb", "hậu thuẫn, củng cố bằng dẫn chứng", "Tres estudios longitudinales respaldan esta conclusión.", "Ba nghiên cứu theo dõi dài hạn củng cố kết luận này.", "research"),
+    ("C1", "obstaculizar", "/oβstakuliˈsaɾ/", "verb", "gây trở ngại, cản trở", "La burocracia excesiva puede obstaculizar proyectos comunitarios.", "Thủ tục hành chính rườm rà có thể cản trở các dự án cộng đồng.", "governance"),
+    ("C1", "ponderar", "/pondeˈɾaɾ/", "verb", "cân nhắc kỹ lưỡng nhiều yếu tố", "Es necesario ponderar tanto los costes inmediatos como los beneficios sociales.", "Cần cân nhắc cả chi phí trước mắt lẫn lợi ích xã hội.", "policy"),
+    ("C1", "consolidar", "/konsoliˈðaɾ/", "verb", "củng cố vững chắc", "El repaso activo ayuda a consolidar el léxico en la memoria a largo plazo.", "Ôn tập chủ động giúp củng cố từ vựng vào trí nhớ dài hạn.", "learning"),
+    ("C1", "fehaciente", "/feaˈsjente/", "adjective", "xác thực, có bằng chứng rõ ràng", "Se requiere documentación fehaciente para verificar la auditoría.", "Cần tài liệu xác thực rõ ràng để thẩm định báo cáo kiểm toán.", "law"),
+    ("C1", "tangible", "/taŋˈxiβle/", "adjective", "hữu hình, cụ thể thấy rõ", "Las inversiones en parques producen mejoras tangibles en la calidad del aire.", "Đầu tư vào công viên tạo ra cải thiện hữu hình về chất lượng không khí.", "environment"),
+    ("C1", "ambivalente", "/ambiβaˈlente/", "adjective", "hai mặt, vừa lợi vừa hại", "La automatización despierta reacciones ambivalentes entre los profesionales.", "Tự động hóa khơi gợi phản ứng hai mặt trong giới chuyên môn.", "work"),
+    ("C1", "contundente", "/kontunˈdente/", "adjective", "đanh thép, thuyết phục mạnh mẽ", "El informe presentó evidencia contundente sobre la eficacia del programa.", "Báo cáo đưa ra bằng chứng thuyết phục mạnh mẽ về hiệu quả chương trình.", "analysis"),
+    ("C1", "precario", "/pɾeˈkaɾjo/", "adjective", "bấp bênh, thiếu ổn định", "El empleo precario dificulta la planificación financiera de los jóvenes.", "Việc làm bấp bênh gây khó khăn cho kế hoạch tài chính của người trẻ.", "economics"),
+    ("C1", "la resiliencia", "/la resiˈljensja/", "noun", "khả năng chống chịu và phục hồi", "Diversificar las fuentes energéticas fortalece la resiliencia de la red.", "Đa dạng hóa nguồn năng lượng củng cố khả năng chống chịu của lưới điện.", "energy"),
+    ("C1", "la idoneidad", "/la iðonejˈðað/", "noun", "tính phù hợp, đáp ứng chuẩn mực", "El jurado evaluó la idoneidad pedagógica de cada ejercicio.", "Hội đồng đánh giá tính phù hợp sư phạm của từng bài tập.", "education"),
+    ("C1", "a raíz de ello", "/a raˈis ðe ˈeʝo/", "expression", "từ nguyên nhân đó, kéo theo đó", "Se detectaron errores en la muestra y, a raíz de ello, se repitió el estudio.", "Phát hiện lỗi trong mẫu khảo sát và kéo theo đó nghiên cứu đã được làm lại.", "discourse"),
+    ("C1", "aun cuando", "/aˈuŋ ˈkwando/", "conjunction", "ngay cả khi, dẫu cho", "Aun cuando el presupuesto sea ajustado, no debe sacrificarse la calidad.", "Ngay cả khi ngân sách eo hẹp, cũng không nên hy sinh chất lượng.", "discourse"),
+    ("C1", "asimismo", "/asiˈmizmo/", "adverb", "đồng thời, bên cạnh đó (trang trọng)", "El sistema guarda el progreso; asimismo, sincroniza los repasos pendientes.", "Hệ thống lưu tiến độ; đồng thời đồng bộ các thẻ đến hạn ôn.", "academic"),
+    # ------------------------------------------------------------------
+    # CEFR C2 (20 entries)
+    # ------------------------------------------------------------------
+    ("C2", "la causalidad", "/la kawsaˈliðað/", "noun", "quan hệ nhân quả", "Confundir correlación estadística con causalidad conduce a políticas erróneas.", "Nhầm lẫn tương quan thống kê với quan hệ nhân quả dẫn tới chính sách sai lệch.", "science"),
+    ("C2", "la probidad", "/la pɾoβiˈðað/", "noun", "sự liêm chính, ngay thẳng", "La probidad científica exige reconocer abiertamente las limitaciones del análisis.", "Sự liêm chính khoa học đòi hỏi thẳng thắn thừa nhận giới hạn của phân tích.", "ethics"),
+    ("C2", "el corolario", "/el koɾoˈlaɾjo/", "noun", "hệ quả tất yếu", "La pérdida de confianza es el corolario previsible de la opacidad informativa.", "Mất niềm tin là hệ quả tất yếu có thể dự báo của sự thiếu minh bạch thông tin.", "governance"),
+    ("C2", "la dicotomía", "/la dikotoˈmia/", "noun", "sự phân đôi đối lập cứng nhắc", "La falsa dicotomía entre crecimiento y sostenibilidad empobrece el debate.", "Sự đối lập giả tạo giữa tăng trưởng và bền vững làm nghèo nàn cuộc tranh luận.", "philosophy"),
+    ("C2", "el menoscabo", "/el menosˈkaβo/", "noun", "sự tổn hại, suy giảm giá trị", "La simplificación excesiva obra en menoscabo de la precisión conceptual.", "Đơn giản hóa thái quá gây tổn hại đến độ chính xác khái niệm.", "academic"),
+    ("C2", "circunscribir", "/siɾkunskɾiˈβiɾ/", "verb", "khoanh vùng, giới hạn chặt chẽ phạm vi", "Es preciso circunscribir el diagnóstico a datos verificables.", "Cần khoanh vùng chẩn đoán trong phạm vi dữ liệu có thể kiểm chứng.", "methodology"),
+    ("C2", "exacerbar", "/eksaseɾˈβaɾ/", "verb", "khoét sâu, làm trầm trọng thêm", "Los algoritmos orientados al conflicto suelen exacerbar la polarización social.", "Thuật toán tối ưu cho xung đột thường làm trầm trọng thêm sự phân cực xã hội.", "media"),
+    ("C2", "corroborar", "/koroβoˈɾaɾ/", "verb", "xác nhận củng cố bằng chứng cứ độc lập", "Los registros independientes corroboran la hipótesis inicial del equipo.", "Các hồ sơ độc lập củng cố giả thuyết ban đầu của nhóm nghiên cứu.", "research"),
+    ("C2", "socavar", "/sokaˈβaɾ/", "verb", "làm xói mòn, phá hủy nền tảng ngầm", "Los bulos persistentes socavan la credibilidad de las fuentes verificadas.", "Tin đồn sai sự thật kéo dài làm xói mòn uy tín của các nguồn đã kiểm chứng.", "media"),
+    ("C2", "dirimir", "/diɾiˈmiɾ/", "verb", "phân giải, giải quyết dứt điểm (tranh chấp)", "La comisión técnica se reunió para dirimir la controversia normativa.", "Ủy ban kỹ thuật đã họp để giải quyết dứt điểm tranh cãi về quy chuẩn.", "law"),
+    ("C2", "incontestable", "/inkontesˈtaβle/", "adjective", "không thể tranh cãi, xác thực rõ ràng", "La mejora tras la revisión sistemática resultó un hecho incontestable.", "Sự cải thiện sau đợt rà soát hệ thống là thực tế không thể tranh cãi.", "evaluation"),
+    ("C2", "falaz", "/faˈlas/", "adjective", "ngụy biện, sai lạc bề ngoài", "Desmontar un argumento falaz exige examinar sus premisas ocultas.", "Bác bỏ một lập luận ngụy biện đòi hỏi soi xét các tiền đề ẩn của nó.", "critical_thinking"),
+    ("C2", "ubicuo", "/uˈβikwo/", "adjective", "hiện diện khắp nơi", "La conectividad ubicua redefine las fronteras entre el tiempo laboral y el descanso.", "Kết nối hiện diện khắp nơi định nghĩa lại ranh giới giữa giờ làm và nghỉ ngơi.", "technology"),
+    ("C2", "ineludible", "/ineluˈðiβle/", "adjective", "không thể né tránh", "La transparencia algorítmica se perfila como un requisito ineludible.", "Tính minh bạch thuật toán nổi lên như một yêu cầu không thể né tránh.", "ai_ethics"),
+    ("C2", "contraproducente", "/kontɾapɾoðuˈsente/", "adjective", "phản tác dụng", "Imponer metas puramente cuantitativas suele resultar contraproducente para la calidad.", "Áp đặt chỉ tiêu thuần túy về số lượng thường phản tác dụng đối với chất lượng.", "management"),
+    ("C2", "el escrutinio", "/el eskɾuˈtinjo/", "noun", "sự soi xét kiểm định kỹ lưỡng", "Toda afirmación extraordinaria debe someterse a un escrutinio riguroso.", "Mọi tuyên bố lớn đều phải trải qua sự kiểm định kỹ lưỡng nghiêm ngặt.", "research"),
+    ("C2", "la tesitura", "/la tesiˈtuɾa/", "noun", "tình thế, hoàn cảnh khó xử cần xử lý", "En semejante tesitura, la prudencia institucional vale más que la prisa.", "Trong tình thế như vậy, sự thận trọng thể chế đáng giá hơn sự vội vã.", "governance"),
+    ("C2", "a fuer de", "/a ˈfweɾ ðe/", "preposition", "với tư cách là, để giữ trọn (văn phong trang trọng)", "A fuer de ser precisos, conviene distinguir ambos niveles de análisis.", "Để giữ sự chính xác, cần phân biệt rõ hai cấp độ phân tích này.", "style"),
+    ("C2", "no en vano", "/no em ˈbano/", "expression", "không phải ngẫu nhiên mà", "No en vano las universidades exigen revisión por pares antes de publicar.", "Không phải ngẫu nhiên mà các trường đại học yêu cầu bình duyệt trước khi xuất bản.", "academic"),
+    ("C2", "a todas luces", "/a ˈtoðas ˈluses/", "idiom", "rõ ràng hiển nhiên dưới mọi góc nhìn", "Prescindir de la verificación independiente sería a todas luces imprudente.", "Bỏ qua khâu kiểm chứng độc lập rõ ràng là thiếu thận trọng dưới mọi góc nhìn.", "discourse"),
+]

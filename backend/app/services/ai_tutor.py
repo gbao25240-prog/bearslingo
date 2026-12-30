@@ -460,12 +460,40 @@ def build_learner_context(
         )
     )
     moment = now()
-    due_words = [
+    legacy_due_words = [
         w.word_id.split(":", 1)[1]
         for w in word_rows
         if w.due_at is not None and _as_utc(w.due_at) <= moment
     ]
-    favorite_words = [w.word_id.split(":", 1)[1] for w in word_rows if w.favorite]
+    legacy_favorite_words = [w.word_id.split(":", 1)[1] for w in word_rows if w.favorite]
+
+    # Part 25A unified vocabulary foundation (language-aware + level-capped; keeps legacy fallback)
+    unified_vocab_source = "legacy_fallback"
+    try:
+        from sqlalchemy import inspect as sa_inspect
+        from app.services.vocabulary import get_ai_tutor_vocabulary_context
+
+        bind = db.get_bind()
+        if bind is not None and sa_inspect(bind).has_table("vocabulary_entries"):
+            uv_ctx = get_ai_tutor_vocabulary_context(
+                db,
+                user_id=user.id,
+                language_code=lang_code,
+                level_code=target_level,
+                lesson_id=active_lesson.id if active_lesson is not None else None,
+                limit=12,
+            )
+            if uv_ctx["relevant_vocabulary"]:
+                relevant_vocab = uv_ctx["relevant_vocabulary"]
+                unified_vocab_source = uv_ctx["source"]
+            due_words = list(dict.fromkeys([*uv_ctx["due_words"], *legacy_due_words]))
+            favorite_words = list(dict.fromkeys([*uv_ctx["favorite_words"], *legacy_favorite_words]))
+        else:
+            due_words = legacy_due_words
+            favorite_words = legacy_favorite_words
+    except Exception:
+        due_words = legacy_due_words
+        favorite_words = legacy_favorite_words
 
     events: list[dict[str, Any]] = []
     for a in db.scalars(select(Activity).where(Activity.user_id == user.id, Activity.language == lang_code)):
@@ -527,6 +555,7 @@ def build_learner_context(
         "curriculum_total_lessons": curr_total_lessons,
         "completed_lesson_titles": completed_titles,
         "relevant_vocabulary": relevant_vocab,
+        "vocabulary_source": unified_vocab_source,
         "relevant_grammar": relevant_grammar,
         "recent_mistakes": recent_mistakes,
         "due_words": due_words[:10],

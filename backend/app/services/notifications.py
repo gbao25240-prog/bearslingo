@@ -313,13 +313,9 @@ def compute_weekly_summary(
             )
         )
     )
-    due_words_count = sum(
-        1
-        for w in db.scalars(
-            select(WordState).where(WordState.user_id == user_id, WordState.due_at.is_not(None))
-        )
-        if _as_utc(w.due_at) <= ref_utc
-    )
+    from app.services.vocabulary import get_unified_vocab_metrics_for_user
+
+    due_words_count = get_unified_vocab_metrics_for_user(db, user_id, now_utc=ref_utc)["due_words"]
 
     vocab_reviews = sum(1 for a in activities if a.kind == "review")
     grammar_quizzes = sum(1 for a in activities if a.kind == "quiz")
@@ -415,14 +411,10 @@ def process_due_reminders(db: Session, *, now_utc: datetime | None = None) -> in
         if not _preference_allows(pref, "learning_reminder"):
             continue
 
-        # Check if the user has due spaced-repetition words to make the reminder actionable
-        due_words = sum(
-            1
-            for w in db.scalars(
-                select(WordState).where(WordState.user_id == rem.user_id, WordState.due_at.is_not(None))
-            )
-            if _as_utc(w.due_at) <= ref_utc
-        )
+        # Check if the user has due spaced-repetition words (unified + unmigrated legacy, deduplicated)
+        from app.services.vocabulary import get_unified_vocab_metrics_for_user
+
+        due_words = get_unified_vocab_metrics_for_user(db, rem.user_id, now_utc=ref_utc)["due_words"]
         en_row = db.get(UserLanguage, (rem.user_id, "en"))
         goal_hint = f" Mục tiêu hằng ngày của bạn là {en_row.daily_minutes} phút." if en_row else ""
         if due_words > 0:

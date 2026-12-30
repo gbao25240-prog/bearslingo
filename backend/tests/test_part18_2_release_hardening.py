@@ -175,21 +175,27 @@ def test_part18_migration_downgrade_guard_and_backup_verify(monkeypatch, capsys)
 
     with SessionLocal() as db:
         ensure_curriculum_seeded(db)
-        # Verify Phase 4 backup_verify covers all 35 tables & matches i7d1a53b0f64
+        # Verify Phase 4 backup_verify covers all 43 tables & matches current head k9f3c75d2b86
         report = verify_database(db)
-        assert report["revision"] == EXPECTED_HEAD_REVISION == "i7d1a53b0f64"
+        assert report["revision"] == EXPECTED_HEAD_REVISION == "k9f3c75d2b86"
         assert report["is_head"] is True
-        assert report["table_count"] == len(VERIFIED_TABLES) == 35
+        assert report["table_count"] == len(VERIFIED_TABLES) == 43
         assert "user_learning_mistakes" in report["tables"]
         assert "curriculum_lessons" in report["tables"]
+        assert "vocabulary_entries" in report["tables"]
+        assert "listening_activities" in report["tables"]
+        assert "pronunciation_items" in report["tables"]
         assert report["tables"]["curricula"] == 41
         assert report["tables"]["curriculum_lessons"] == 378
 
     backup_verify_main()
     captured = capsys.readouterr().out
-    assert "i7d1a53b0f64" in captured
+    assert "k9f3c75d2b86" in captured
     assert "localtest" not in captured
     assert "postgresql" not in captured
+
+    # Step down to i7d1a53b0f64 first (no user_vocabulary_states exist), then verify Part 18 downgrade guard
+    command.downgrade(_alembic_cfg(), "i7d1a53b0f64")
 
     # Insert representative Part 18 data (Part 18 mode conversation + user_learning_mistakes row)
     with engine.begin() as conn:
@@ -231,7 +237,7 @@ def test_part18_migration_downgrade_guard_and_backup_verify(monkeypatch, capsys)
 
     command.upgrade(_alembic_cfg(), "head")
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "i7d1a53b0f64"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "k9f3c75d2b86"
 
 
 # ---------------------------------------------------------------------------

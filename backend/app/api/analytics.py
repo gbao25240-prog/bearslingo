@@ -92,18 +92,20 @@ def analytics(tz: int = Query(0, ge=-720, le=840), user: User = Depends(current_
     per_day = Counter(t.date() for t in local)
     active = set(per_day) | {d for d, s in study.items() if s >= 60}
     current, longest = streaks(active, today)
-    words = [w for w in rows(WordState) if w.due_at]
+    from app.services.vocabulary import get_unified_vocab_metrics_for_user
+
+    vocab_metrics = get_unified_vocab_metrics_for_user(db, user.id)
     goal_row = db.scalar(select(UserLanguage).where(UserLanguage.user_id == user.id).order_by(UserLanguage.updated_at.desc()).limit(1))
     goal = goal_row and {k: getattr(goal_row, k) for k in ("language", "daily_minutes", "goal")}
     skills = skill_summary(events)
     total = sum(e["total"] for e in events)
     periods = Counter("morning" if 5 <= t.hour < 12 else "afternoon" if t.hour < 18 and t.hour >= 12 else "evening" for t in local)
     minutes_today = study.get(today, 0) // 60
-    due = sum(w.due_at <= now() for w in words)
+    due = vocab_metrics["due_words"]
     languages = sorted({e["language"] for e in events})
     return {
         "total_minutes": sum(study.values()) // 60, "minutes_today": minutes_today, "goal": goal,
-        "streak": current, "longest_streak": longest, "lessons": len(lessons), "words": len(words),
+        "streak": current, "longest_streak": longest, "lessons": len(lessons), "words": vocab_metrics["tracked_words"],
         "accuracy": round(100 * sum(e["score"] for e in events if e["total"]) / total) if total else None,
         "daily": [{"day": d, "minutes": study.get(d, 0) // 60, "activities": per_day[d]}
                   for d in (today - timedelta(days=n) for n in range(27, -1, -1))],

@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, EmptyState, Loading, buttonClass } from '../components/ui'
+import { ListeningPracticeCard } from '../components/ListeningPracticeCard'
+import { PronunciationPracticeCard } from '../components/PronunciationPracticeCard'
+import { VocabularyFlashcards } from '../components/VocabularyFlashcards'
 import { useAuth } from '../hooks/useAuth'
 import { api } from '../services/api'
+import type { LessonListeningPronunciationResponse } from '../types/listening'
+import type { LessonVocabularyResponse, VocabularyEntryItem, VocabularyUserState } from '../types/vocabulary'
 import type {
   CurriculumDetail,
   CurriculumLanguage,
@@ -31,6 +36,16 @@ const LANG_SPEECH: Record<string, string> = {
   fr: 'fr-FR',
   de: 'de-DE',
   es: 'es-ES',
+}
+
+const LANG_DISPLAY_VI: Record<string, string> = {
+  en: 'Tiếng Anh',
+  zh: 'Tiếng Trung',
+  ja: 'Tiếng Nhật',
+  ko: 'Tiếng Hàn',
+  fr: 'Tiếng Pháp',
+  de: 'Tiếng Đức',
+  es: 'Tiếng Tây Ban Nha',
 }
 
 function speakText(text: string, langCode: string, rate = 0.9) {
@@ -746,7 +761,12 @@ export function LessonDetailPage() {
   const [retrying, setRetrying] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<ExerciseSubmissionResult | null>(null)
-  const [flipped, setFlipped] = useState<Record<string, boolean>>({})
+  const [lessonVocab, setLessonVocab] = useState<VocabularyEntryItem[]>([])
+  const [vocabLoading, setVocabLoading] = useState(false)
+  const [vocabError, setVocabError] = useState('')
+  const [lessonAudio, setLessonAudio] = useState<LessonListeningPronunciationResponse | null>(null)
+  const [lessonAudioLoading, setLessonAudioLoading] = useState(false)
+  const lessonAudioRequest = useRef(0)
   const [showHint, setShowHint] = useState(false)
   const [showScript, setShowScript] = useState(false)
   const [audioRate, setAudioRate] = useState(0.9)
@@ -770,15 +790,46 @@ export function LessonDetailPage() {
     }
   }, [lessonId])
 
+  const loadLessonVocab = useCallback(async () => {
+    if (!lessonId) return
+    setVocabLoading(true)
+    setVocabError('')
+    try {
+      const res = await api<LessonVocabularyResponse>(`/vocabulary/lessons/${lessonId}`)
+      setLessonVocab(res.items || [])
+    } catch (e) {
+      setVocabError((e as Error).message)
+    } finally {
+      setVocabLoading(false)
+    }
+  }, [lessonId])
+
+  const loadLessonAudio = useCallback(async (silent = false) => {
+    if (!lessonId) return
+    const request = ++lessonAudioRequest.current
+    if (!silent) setLessonAudioLoading(true)
+    try {
+      const res = await api<LessonListeningPronunciationResponse>(`/listening/lessons/${lessonId}`)
+      if (request === lessonAudioRequest.current) setLessonAudio(res)
+    } catch {
+      if (request === lessonAudioRequest.current && !silent) setLessonAudio(null)
+    } finally {
+      if (request === lessonAudioRequest.current) setLessonAudioLoading(false)
+    }
+  }, [lessonId])
+
   useEffect(() => {
     setResult(null)
-    setFlipped({})
+    setLessonVocab([])
+    setLessonAudio(null)
     setShowHint(false)
     setShowScript(false)
     setStartedAt(Date.now())
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 })
     load(false)
-  }, [load])
+    loadLessonVocab()
+    loadLessonAudio()
+  }, [load, loadLessonVocab, loadLessonAudio])
 
   useEffect(() => {
     if (!writingDraftKey || typeof window === 'undefined') {
@@ -918,11 +969,8 @@ export function LessonDetailPage() {
     return <p className="mt-0.5">{val}</p>
   }
 
-  const toggleAllVocab = (open: boolean) => {
-    if (!content.vocabulary) return
-    const next: Record<string, boolean> = {}
-    content.vocabulary.forEach(v => { next[v.word] = open })
-    setFlipped(next)
+  const handleLessonVocabStateChange = (vocabId: number, nextState: VocabularyUserState) => {
+    setLessonVocab(prev => prev.map(item => (item.id === vocabId ? { ...item, user_state: nextState } : item)))
   }
 
   return (
@@ -971,77 +1019,43 @@ export function LessonDetailPage() {
         )}
       </Card>
 
-      {/* Vocabulary Flashcards */}
-      {content.vocabulary && content.vocabulary.length > 0 && (
+      {/* Unified Canonical Vocabulary Flashcards & SRS (Part 25B) */}
+      {vocabLoading ? (
         <Card>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-bold">Từ vựng trọng tâm & Flashcards</h2>
-            <div className="flex gap-2 text-xs">
-              <button type="button" onClick={() => toggleAllVocab(true)} className="font-medium text-brand underline">
-                Mở tất cả
-              </button>
-              <span className="text-muted">·</span>
-              <button type="button" onClick={() => toggleAllVocab(false)} className="text-muted underline">
-                Úp tất cả
-              </button>
-            </div>
+          <p className="mb-2 text-sm font-semibold text-muted">Đang tải từ vựng chuẩn hóa của bài học…</p>
+          <Loading />
+        </Card>
+      ) : vocabError ? (
+        <Card>
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-sm text-red-600">
+            <span>Không tải được từ vựng bài học: {vocabError}</span>
+            <Button variant="ghost" onClick={loadLessonVocab}>Thử lại</Button>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {content.vocabulary.map(v => {
-              const isFlipped = !!flipped[v.word]
-              return (
-                <div
-                  key={v.word}
-                  onClick={() => setFlipped(prev => ({ ...prev, [v.word]: !prev[v.word] }))}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFlipped(prev => ({ ...prev, [v.word]: !prev[v.word] })) } }}
-                  className="cursor-pointer rounded-xl border border-line bg-bg/40 p-4 transition hover:border-brand"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-lg font-bold text-brand">{v.word}</p>
-                      {v.reading && <p className="text-xs text-muted">{v.reading} {v.pos ? `· ${v.pos}` : ''}</p>}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={e => { e.stopPropagation(); speakText(v.word, langCode) }}
-                      className="rounded-lg border border-line px-2 py-1 text-xs hover:border-brand"
-                      aria-label={`Nghe phát âm ${v.word}`}
-                    >
-                      🔊 Nghe
-                    </button>
-                  </div>
-                  {isFlipped ? (
-                    <div className="mt-2 grid gap-1.5 border-t border-line pt-2 text-sm">
-                      <p className="font-semibold">{v.meaning}</p>
-                      {v.example && <p className="italic">{v.example}</p>}
-                      {v.example_vi && <p className="text-xs text-muted">{v.example_vi}</p>}
-                      {v.collocations && v.collocations.length > 0 && (
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          {v.collocations.map(col => (
-                            <span key={col} className="rounded-md bg-brand/10 px-2 py-0.5 text-xs text-brand">
-                              {col}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      {v.context && <p className="text-xs text-muted"><strong>Ngữ cảnh:</strong> {v.context}</p>}
-                      {v.common_mistake && (
-                        <p className="rounded-lg bg-amber-500/10 p-1.5 text-xs text-amber-800 dark:text-amber-200">
-                          <strong>Lưu ý lỗi:</strong> {v.common_mistake}
-                        </p>
-                      )}
-                      {v.confusable_with && (
-                        <p className="text-xs text-muted"><strong>Dễ nhầm với:</strong> {v.confusable_with}</p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="mt-2 text-xs text-muted">Bấm thẻ để xem nghĩa, ví dụ, cụm từ & lỗi cần tránh</p>
-                  )}
-                </div>
-              )
-            })}
+        </Card>
+      ) : lessonVocab.length > 0 ? (
+        <VocabularyFlashcards
+          items={lessonVocab}
+          title="Từ vựng trọng tâm & Flashcards SRS"
+          defaultMode="grid"
+          onStateChange={handleLessonVocabStateChange}
+          headerExtra={
+            <Link to="/study" className={buttonClass('ghost')}>
+              Mở Kho từ vựng & SRS →
+            </Link>
+          }
+        />
+      ) : (
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div>
+              <p className="font-semibold">Từ vựng bài học</p>
+              <p className="text-xs text-muted">
+                Bài học này tập trung luyện kỹ năng ({SKILL_LABELS[lesson.skill_focus] ?? lesson.skill_focus}) và không có danh sách thẻ từ vựng riêng.
+              </p>
+            </div>
+            <Link to="/study" className={buttonClass('ghost')}>
+              Mở Kho từ vựng & SRS →
+            </Link>
           </div>
         </Card>
       )}
@@ -1253,7 +1267,9 @@ export function LessonDetailPage() {
           {showScript && listeningLines.length > 0 && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1 rounded-xl bg-bg/50 p-3 text-sm">
-                <p className="text-xs font-semibold uppercase text-brand">Transcript (Tiếng Anh)</p>
+                <p className="text-xs font-semibold uppercase text-brand">
+                  Transcript ({LANG_DISPLAY_VI[langCode] ?? langCode.toUpperCase()})
+                </p>
                 {listeningLines.map((line, i) => <p key={i}>{line}</p>)}
               </div>
               {listeningViLines.length > 0 && (
@@ -1328,6 +1344,44 @@ export function LessonDetailPage() {
             </Link>
           </div>
         </Card>
+      )}
+
+      {/* Part 29: Integrated Listening & Pronunciation Engine for this Lesson / Level */}
+      {!lessonAudioLoading && lessonAudio && (lessonAudio.listening_activities.length > 0 || lessonAudio.pronunciation_items.length > 0) && (
+        <section aria-label="Luyện nghe và phát âm tích hợp" className="grid gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-xl font-bold text-ink">Luyện Nghe hiểu & Phát âm chuẩn hóa</h2>
+              <p className="text-xs text-muted">
+                {lessonAudio.listening_directly_linked
+                  ? 'Bài nghe và mẫu phát âm gắn trực tiếp với bài học này.'
+                  : `Bài nghe và mẫu phát âm đề xuất cho trình độ ${lessonAudio.language_code.toUpperCase()} · ${lessonAudio.level_code}.`}
+              </p>
+            </div>
+            <Link
+              to={`/skills?tab=listening&lang=${encodeURIComponent(langCode)}&level=${encodeURIComponent(lesson.curriculum.level_code || '')}`}
+              className={buttonClass('ghost')}
+            >
+              Mở Trung tâm Nghe & Phát âm →
+            </Link>
+          </div>
+
+          {lessonAudio.listening_activities.map(act => (
+            <ListeningPracticeCard
+              key={act.id}
+              activity={act}
+              onSubmitted={() => { void loadLessonAudio(true) }}
+            />
+          ))}
+
+          {lessonAudio.pronunciation_items.map(item => (
+            <PronunciationPracticeCard
+              key={item.id}
+              item={item}
+              onPracticed={() => { void loadLessonAudio(true) }}
+            />
+          ))}
+        </section>
       )}
 
       {/* Writing */}
