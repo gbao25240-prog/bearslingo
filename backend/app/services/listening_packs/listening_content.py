@@ -243,6 +243,42 @@ LISTENING_ACTIVITIES_PACK: list[dict[str, Any]] = [
         ],
     ),
     _act(
+        "ja-n5-kana-cafe-order", "ja", "N5", "Gọi món tại quán cà phê — Kana hỗn hợp (JLPT N5)", "daily_life",
+        "dialogue_comprehension", "detail", "ja-JP (Tokyo Standard)",
+        "店員：いらっしゃいませ。ご注文は？\n客：ホットコーヒーをひとつと、チーズケーキをひとつください。\n店員：全部で八百円です。",
+        "Nhân viên: Kính chào quý khách. Quý khách gọi gì ạ?\nKhách: Cho tôi một cà phê nóng và một bánh phô mai.\nNhân viên: Tổng cộng là 800 yên ạ.",
+        "Nghe hội thoại gọi món bằng Hiragana–Katakana kết hợp và xác định đồ gọi cùng tổng tiền.",
+        "Bắt nhanh tên món Katakana (ホットコーヒー, チーズケーキ) và biến âm giá tiền (はっぴゃくえん).",
+        [
+            _q("q1", "multiple_choice", "Khách hàng gọi đồ uống và món bánh nào?", "Cà phê nóng và bánh phô mai", "Khách nói: ホットコーヒーをひとつと、チーズケーキをひとつください。", ["Trà xanh và bánh mì kẹp", "Cà phê nóng và bánh phô mai", "Nước cam và kem"]),
+            _q("q2", "fill_blank", "Tổng số tiền nhân viên báo là bao nhiêu yên? (nhập số)", "800", "Nhân viên báo: 全部で八百円 (はっぴゃくえん) です。", accepted=["はっぴゃく", "八百", "800円"], hint="Con số hàng trăm"),
+        ],
+    ),
+    _act(
+        "ja-n5-library-hours", "ja", "N5", "Hỏi giờ mở cửa thư viện & tìm ví tiền (JLPT N5)", "daily_life",
+        "dialogue_comprehension", "detail", "ja-JP (Tokyo Standard)",
+        "客：すみません、図書館は何時から何時までですか。\n係員：午前九時から午後六時までです。月曜日は休みです。\n客：あ、さいふがありません。机の上にありますか。\n係員：いいえ、いすの下にありますよ。",
+        "Khách: Xin lỗi, thư viện mở cửa từ mấy giờ đến mấy giờ?\nNhân viên: Từ 9 giờ sáng đến 6 giờ chiều. Thứ Hai nghỉ.\nKhách: À, không thấy ví tiền của tôi. Có trên bàn không?\nNhân viên: Không, nó ở dưới ghế đấy.",
+        "Nghe thông tin giờ mở cửa, ngày nghỉ và vị trí chiếc ví thất lạc.",
+        "Loại phương án phủ định (いいえ) để chọn đúng vị trí thật của đồ vật.",
+        [
+            _q("q1", "multiple_choice", "Thư viện nghỉ vào thứ mấy trong tuần?", "Thứ Hai (月曜日)", "Nhân viên nói: 月曜日は休みです。", ["Thứ Hai (月曜日)", "Thứ Bảy (土曜日)", "Chủ nhật (日曜日)"]),
+            _q("q2", "multiple_choice", "Chiếc ví tiền thực sự nằm ở đâu?", "Dưới ghế (いすの下)", "Nhân viên chỉ: いいえ、いすの下にありますよ。", ["Trên bàn (机の上)", "Dưới ghế (いすの下)", "Trong cặp (かばんの中)"]),
+        ],
+    ),
+    _act(
+        "ja-n5-directions-post-office", "ja", "N5", "Hỏi đường đến bưu điện (JLPT N5)", "travel",
+        "dialogue_comprehension", "detail", "ja-JP (Tokyo Standard)",
+        "女：すみません、郵便局はどこですか。\n男：この道をまっすぐ行って、一つ目の信号を左へ曲がってください。右側にありますよ。\n女：ありがとうございます。",
+        "Nữ: Xin lỗi, bưu điện ở đâu ạ?\nNam: Đi thẳng đường này, rẽ trái ở đèn giao thông đầu tiên nhé. Nó ở phía bên phải đấy.\nNữ: Cảm ơn anh nhiều.",
+        "Nghe hướng dẫn chỉ đường N5 và theo dõi đúng hướng rẽ trái/phải.",
+        "Ghi nhớ thứ tự: đi thẳng (まっすぐ) → đèn đỏ 1 rẽ trái (左) → nằm bên phải (右側).",
+        [
+            _q("q1", "multiple_choice", "Ở đèn giao thông đầu tiên cần rẽ hướng nào?", "Rẽ trái (左)", "Người đàn ông nói: 一つ目の信号を左へ曲がってください。", ["Rẽ phải (右)", "Rẽ trái (左)", "Quay ngược lại"]),
+            _q("q2", "multiple_choice", "Bưu điện nằm ở phía nào của con đường?", "Bên phải (右側)", "Câu kết nêu: 右側にありますよ。", ["Bên trái (左側)", "Bên phải (右側)", "Phía sau nhà ga"]),
+        ],
+    ),
+    _act(
         "ja-n4-train-advice", "ja", "N4", "Hỏi đường đi tàu kịp giờ (JLPT N4)", "travel",
         "dialogue_comprehension", "detail", "ja-JP (Tokyo Standard)",
         "A: すみません、十時の急行電車に間に合いますか。\nB: 今九時五十分ですから、急げば間に合いますよ。三番線から出ます。\nA: ありがとうございます。切符はもう買いました。",
@@ -252,6 +288,42 @@ LISTENING_ACTIVITIES_PACK: list[dict[str, Any]] = [
         [
             _q("q1", "multiple_choice", "Tàu tốc hành lúc 10 giờ xuất phát ở đường ray số mấy?", "Số 3 (三番線)", "Nhân viên báo: 三番線から出ます。", ["Số 1", "Số 3 (三番線)", "Số 10"]),
             _q("q2", "fill_blank", "Điền từ còn thiếu: 急げば___ますよ。", "間に合い", "Câu gốc là 間に合いますよ (sẽ kịp giờ).", accepted=["まにあい", "maniai"], hint="Động từ 'kịp giờ'"),
+        ],
+    ),
+    _act(
+        "ja-n4-casual-camera-chat", "ja", "N4", "Hội thoại thân mật: Máy ảnh mới & Mệnh đề định ngữ (JLPT N4)", "daily_life",
+        "dialogue_comprehension", "detail", "ja-JP (Tokyo Standard)",
+        "健太：そのカメラ、新しいの？\nミン：うん、この間バイトのお金で買ったカメラなんだ。\n健太：あそこで写真を撮ってる人、同じクラスの人？\nミン：ううん、白いシャツを着てるのは兄の友達だよ。",
+        "Kenta: Máy ảnh đó mới à?\nMinh: Ừ, là máy ảnh hôm nọ tớ mua bằng tiền làm thêm đấy.\nKenta: Người đang chụp ảnh đằng kia là bạn cùng lớp à?\nMinh: Không, người mặc áo sơ mi trắng đó là bạn của anh trai tớ.",
+        "Nghe hội thoại Thể thông thường có dạng rút gọn 〜てる và mệnh đề định ngữ.",
+        "Phân biệt うん (ừ) với ううん (không) và chú ý mệnh đề đứng trước danh từ.",
+        [
+            _q("q1", "multiple_choice", "Minh mua máy ảnh mới bằng tiền từ đâu?", "Tiền đi làm thêm (バイト)", "Minh nói: バイトのお金で買ったカメラなんだ。", ["Tiền học bổng", "Tiền đi làm thêm (バイト)", "Tiền anh trai tặng"]),
+            _q("q2", "multiple_choice", "Người mặc áo sơ mi trắng đang chụp ảnh là ai?", "Bạn của anh trai Minh", "Minh giải thích: 白いシャツを着てるのは兄の友達だよ。", ["Bạn cùng lớp", "Bạn của anh trai Minh", "Giáo viên tiếng Nhật"]),
+        ],
+    ),
+    _act(
+        "ja-n4-clinic-post-service", "ja", "N4", "Khám bệnh & Lời dặn của bác sĩ (JLPT N4)", "health",
+        "dialogue_comprehension", "detail", "ja-JP (Tokyo Standard)",
+        "医者：どうしましたか。\n患者：きのうからのどが痛くて、少し熱もあります。\n医者：かぜですね。薬を出しておきます。一日三回、食後に飲んでください。きょうはお風呂に入らないほうがいいですよ。お大事に。",
+        "Bác sĩ: Bạn bị sao vậy?\nBệnh nhân: Từ hôm qua tôi đau họng và hơi sốt.\nBác sĩ: Bị cảm rồi. Tôi kê sẵn thuốc nhé. Uống ngày 3 lần sau bữa ăn. Hôm nay không nên tắm bồn nhé. Chúc mau khỏe.",
+        "Nghe hướng dẫn uống thuốc của bác sĩ và chọn đúng liều lượng cùng điều cần kiêng.",
+        "Bắt 3 thông tin chính: số lần uống (一日三回), thời điểm (食後に), lời khuyên (入らないほうがいい).",
+        [
+            _q("q1", "multiple_choice", "Bác sĩ dặn uống thuốc khi nào?", "Ngày 3 lần sau bữa ăn (食後)", "Bác sĩ nói: 一日三回、食後に飲んでください。", ["Ngày 2 lần trước bữa ăn", "Ngày 3 lần sau bữa ăn (食後)", "Ngày 1 lần trước khi ngủ"]),
+            _q("q2", "multiple_choice", "Hôm nay bác sĩ khuyên bệnh nhân KHÔNG nên làm gì?", "Tắm bồn (お風呂に入る)", "Bác sĩ khuyên: きょうはお風呂に入らないほうがいいですよ。", ["Uống nước ấm", "Tắm bồn (お風呂に入る)", "Nghỉ ở nhà"]),
+        ],
+    ),
+    _act(
+        "ja-n4-keigo-reception", "ja", "N4", "Kính ngữ cơ bản tại quầy lễ tân công ty (JLPT N4)", "workplace",
+        "dialogue_comprehension", "inference", "ja-JP (Tokyo Standard)",
+        "受付：いらっしゃいませ。ご用件をお伺いいたします。\n客：ミンと申します。十時に山田部長とお約束があります。\n受付：山田は今会議室におりますので、ご案内いたします。お飲み物はコーヒーとお茶、どちらを召し上がりますか。\n客：お茶をいただきます。",
+        "Lễ tân: Kính chào quý khách. Xin hỏi quý khách cần liên hệ việc gì ạ?\nKhách: Tôi tên là Minh, có hẹn với Trưởng phòng Yamada lúc 10 giờ.\nLễ tân: Anh Yamada hiện đang ở phòng họp nên tôi xin phép dẫn quý khách đi ạ. Quý khách dùng cà phê hay trà ạ?\nKhách: Tôi xin dùng trà ạ.",
+        "Nghe hội thoại công sở dùng Tôn kính ngữ (召し上がる) và Khiêm nhường ngữ (申す・おります・いただく).",
+        "Chú ý quy tắc Trong–Ngoài: lễ tân nói về sếp công ty mình với khách dùng Khiêm nhường 「おります」.",
+        [
+            _q("q1", "multiple_choice", "Khách hàng chọn đồ uống nào?", "Trà (お茶)", "Khách trả lời: お茶をいただきます。", ["Cà phê (コーヒー)", "Trà (お茶)", "Nước ép cam"]),
+            _q("q2", "multiple_choice", "Vì sao lễ tân dùng 「おります」 khi nói về Trưởng phòng Yamada với khách ngoài?", "Vì người cùng công ty mình cần hạ khiêm nhường trước khách ngoài", "Theo quy tắc ウチ・ソト, nhân viên dùng Khiêm nhường ngữ cho người trong công ty mình trước khách hàng.", ["Vì Yamada là nhân viên mới", "Vì người nói đang dùng thể thông thường", "Vì người cùng công ty mình cần hạ khiêm nhường trước khách ngoài"]),
         ],
     ),
     _act(

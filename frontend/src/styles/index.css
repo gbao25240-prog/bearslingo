@@ -3,6 +3,7 @@
 .dark{--bg:#0e1829;--surface:#121e33;--ink:#eef4ff;--muted:#99aec9;--line:#304260;--brand:#91bbff;--on-brand:#081427;--honey:#fbbf24;--soft:#203760;--hero:#18365e;color-scheme:dark}
 @theme inline{--color-bg:var(--bg);--color-surface:var(--surface);--color-ink:var(--ink);--color-muted:var(--muted);--color-line:var(--line);--color-brand:var(--brand);--color-on-brand:var(--on-brand);--color-honey:var(--honey);--font-sans:"Be Vietnam Pro",system-ui,sans-serif;--font-display:"Bricolage Grotesque",system-ui,sans-serif}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-sans)}
+.ja-text,[lang="ja"]{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo","Noto Sans JP",var(--font-sans);line-height:1.75;font-feature-settings:"palt" 0}
 h1,h2{font-family:var(--font-display)}
 :focus-visible{outline:3px solid var(--honey);outline-offset:2px}
 @custom-variant dark (&:where(.dark, .dark *));
