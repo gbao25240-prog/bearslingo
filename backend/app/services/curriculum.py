@@ -463,6 +463,21 @@ def submit_lesson_exercises(
             except Exception:
                 logger.exception("Side-effect sync failed for lesson_id=%s user_id=%s", lesson.id, user_id)
 
+        # Update Part 31 lesson session checkpoint cleanly inside a safe savepoint
+        try:
+            from app.services.journey import mark_lesson_session_completed
+
+            with db.begin_nested():
+                mark_lesson_session_completed(
+                    db,
+                    user_id=user_id,
+                    lesson_id=lesson.id,
+                    language_code=curriculum.language_code,
+                    passed=passed,
+                )
+        except Exception:
+            logger.exception("Lesson session sync failed for lesson_id=%s user_id=%s", lesson.id, user_id)
+
     db.commit()
     return {
         "submission_id": sub.id,
