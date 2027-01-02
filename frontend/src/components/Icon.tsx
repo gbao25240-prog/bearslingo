@@ -2,6 +2,7 @@ const paths = {
   dashboard:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',
   curricula:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
   study:'M3 8h15v13H3zM7 4h14v13M7 13h7m-7 4h4',
+  review:'M3 12a9 9 0 103-6.7L3 8m0-5v5h5',
   skills:'M3 15v-3a9 9 0 0118 0v3M3 13h4v7H5q-2 0-2-2Zm18 0h-4v7h2q2 0 2-2Z',
   placement:'M5 4h14v17H5zM9 3h6v4H9zM9 14l2 2 4-5',
   recommendations:'M9 18c0-4-4-4-4-9a7 7 0 0114 0c0 5-4 5-4 9ZM10 21h4',
