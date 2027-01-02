@@ -83,7 +83,7 @@ def test_part29_alembic_upgrade_downgrade_guard_and_idempotent_seed(monkeypatch)
     assert engine.url.database.endswith("_test")
     with engine.begin() as conn:
         conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))
-    command.upgrade(_alembic_cfg(), "head")
+    command.upgrade(_alembic_cfg(), "k9f3c75d2b86")
     monkeypatch.delenv("ALLOW_DESTRUCTIVE_DOWNGRADE", raising=False)
 
     with engine.connect() as conn:
@@ -145,9 +145,11 @@ def test_part29_alembic_upgrade_downgrade_guard_and_idempotent_seed(monkeypatch)
     with engine.connect() as conn:
         assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "j8e2b64c1a75"
 
-    command.upgrade(_alembic_cfg(), "head")
+    command.upgrade(_alembic_cfg(), "k9f3c75d2b86")
     with engine.connect() as conn:
         assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "k9f3c75d2b86"
+
+    command.upgrade(_alembic_cfg(), "head")
 
 
 def test_audio_asset_validation_and_staff_authorization():
