@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import SessionLocal
 
-EXPECTED_HEAD_REVISION = "k9f3c75d2b86"
+EXPECTED_HEAD_REVISION = "l0a4d86e3c97"
 
 VERIFIED_TABLES: tuple[str, ...] = (
     # Parts 1–14 core tables
@@ -65,6 +65,8 @@ VERIFIED_TABLES: tuple[str, ...] = (
     "user_listening_attempts",
     "pronunciation_items",
     "user_pronunciation_attempts",
+    # Part 31 Personalized Learning Journey & Session Recovery
+    "user_lesson_sessions",
 )
 
 

@@ -6,6 +6,7 @@ import { PronunciationPracticeCard } from '../components/PronunciationPracticeCa
 import { VocabularyFlashcards } from '../components/VocabularyFlashcards'
 import { useAuth } from '../hooks/useAuth'
 import { api } from '../services/api'
+import type { LessonSessionState } from '../types/journey'
 import type { LessonListeningPronunciationResponse } from '../types/listening'
 import type { LessonVocabularyResponse, VocabularyEntryItem, VocabularyUserState } from '../types/vocabulary'
 import type {
@@ -74,18 +75,38 @@ function ExerciseRunner({
   busy,
   result,
   onRetry,
+  initialAnswers,
+  onAnswersChange,
 }: {
   exercises: ExerciseItem[]
   onSubmit: (answers: Record<string, unknown>, idempotencyKey: string) => void
   busy: boolean
   result: ExerciseSubmissionResult | null
   onRetry: () => void
+  initialAnswers?: Record<string, unknown>
+  onAnswersChange?: (answers: Record<string, unknown>) => void
 }) {
-  const [answers, setAnswers] = useState<Record<string, unknown>>({})
+  const [answers, setAnswers] = useState<Record<string, unknown>>(() => initialAnswers ?? {})
   const [pickedOrderIndices, setPickedOrderIndices] = useState<Record<number, number[]>>({})
   const [attemptKey, setAttemptKey] = useState(() => `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
+  const hydratedRef = useRef(false)
 
-  const setAns = (id: number, val: unknown) => setAnswers(prev => ({ ...prev, [String(id)]: val }))
+  useEffect(() => {
+    if (!initialAnswers || hydratedRef.current) return
+    if (Object.keys(initialAnswers).length > 0) {
+      hydratedRef.current = true
+      setAnswers(initialAnswers)
+    }
+  }, [initialAnswers])
+
+  const setAns = (id: number, val: unknown) => {
+    hydratedRef.current = true
+    setAnswers(prev => {
+      const next = { ...prev, [String(id)]: val }
+      onAnswersChange?.(next)
+      return next
+    })
+  }
 
   const updateOrderIndices = (id: number, words: string[], nextIndices: number[]) => {
     setPickedOrderIndices(prev => ({ ...prev, [id]: nextIndices }))
@@ -93,9 +114,11 @@ function ExerciseRunner({
   }
 
   const handleReset = () => {
+    hydratedRef.current = true
     setAnswers({})
     setPickedOrderIndices({})
     setAttemptKey(`att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
+    onAnswersChange?.({})
     onRetry()
   }
 
@@ -774,8 +797,13 @@ export function LessonDetailPage() {
   const [writingDraft, setWritingDraft] = useState('')
   const [draftSavedNotice, setDraftSavedNotice] = useState(false)
   const [startedAt, setStartedAt] = useState(() => Date.now())
+  const [restoredAnswers, setRestoredAnswers] = useState<Record<string, unknown>>({})
+  const [sessionNotice, setSessionNotice] = useState('')
+  const sessionRevRef = useRef<number | null>(null)
+  const saveTimerRef = useRef<number | null>(null)
 
   const writingDraftKey = user?.id && lessonId ? `bearlingo_writing_draft_u${user.id}_l${lessonId}` : null
+  const sessionBackupKey = user?.id && lessonId ? `bearlingo_session_u${user.id}_l${lessonId}` : null
 
   const load = useCallback(async (silent = false) => {
     if (!lessonId) return
@@ -818,10 +846,101 @@ export function LessonDetailPage() {
     }
   }, [lessonId])
 
+  const loadLessonSession = useCallback(async () => {
+    if (!lessonId) return
+    setSessionNotice('')
+    try {
+      const sess = await api<LessonSessionState>(`/journey/sessions/${lessonId}`)
+      sessionRevRef.current = sess.revision
+      let merged = sess.draft_answers || {}
+      let notice = ''
+      if (sess.content_changed) {
+        notice = 'Nội dung bài tập vừa được cập nhật — các câu trả lời cũ không còn khớp đã được lọc an toàn.'
+      } else if (Object.keys(merged).length > 0) {
+        notice = `Đã khôi phục ${Object.keys(merged).length} câu trả lời nháp từ phiên học trước.`
+      }
+      if (Object.keys(merged).length === 0 && sessionBackupKey && typeof window !== 'undefined') {
+        try {
+          const raw = window.localStorage.getItem(sessionBackupKey)
+          if (raw) {
+            const parsed = JSON.parse(raw) as { answers?: Record<string, unknown> }
+            if (parsed.answers && Object.keys(parsed.answers).length > 0) {
+              merged = parsed.answers
+              notice = 'Đã khôi phục bản nháp cục bộ từ lần học bị gián đoạn.'
+            }
+          }
+        } catch {
+          // Ignore malformed local storage
+        }
+      }
+      setRestoredAnswers(merged)
+      setSessionNotice(notice)
+    } catch {
+      if (sessionBackupKey && typeof window !== 'undefined') {
+        try {
+          const raw = window.localStorage.getItem(sessionBackupKey)
+          if (raw) {
+            const parsed = JSON.parse(raw) as { answers?: Record<string, unknown> }
+            if (parsed.answers && Object.keys(parsed.answers).length > 0) {
+              setRestoredAnswers(parsed.answers)
+              setSessionNotice('Đang ngoại tuyến — đã khôi phục câu trả lời nháp cục bộ.')
+            }
+          }
+        } catch {
+          // Ignore storage error
+        }
+      }
+    }
+  }, [lessonId, sessionBackupKey])
+
+  const persistDraftAnswers = useCallback(
+    (nextAnswers: Record<string, unknown>) => {
+      if (!lessonId) return
+      if (sessionBackupKey && typeof window !== 'undefined') {
+        try {
+          if (Object.keys(nextAnswers).length > 0) {
+            window.localStorage.setItem(sessionBackupKey, JSON.stringify({ answers: nextAnswers, savedAt: Date.now() }))
+          } else {
+            window.localStorage.removeItem(sessionBackupKey)
+          }
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = window.setTimeout(async () => {
+        try {
+          const saved = await api<LessonSessionState>(`/journey/sessions/${lessonId}`, 'PUT', {
+            current_section: 'exercises',
+            current_exercise_index: Math.max(0, Object.keys(nextAnswers).length - 1),
+            draft_answers: nextAnswers,
+            expected_revision: sessionRevRef.current ?? undefined,
+          })
+          sessionRevRef.current = saved.revision
+          if (Object.keys(nextAnswers).length > 0) {
+            setSessionNotice('Đã tự động lưu tiến độ phiên học trên máy chủ.')
+          }
+        } catch (err) {
+          const msg = (err as Error).message || ''
+          if (msg.includes('tab') || msg.includes('409')) {
+            setSessionNotice('Phát hiện bản lưu mới hơn từ tab/thiết bị khác — đang đồng bộ lại…')
+            void loadLessonSession()
+          } else {
+            setSessionNotice('Tạm mất kết nối máy chủ — câu trả lời nháp đang được giữ an toàn cục bộ.')
+          }
+        }
+      }, 600)
+    },
+    [lessonId, sessionBackupKey, loadLessonSession]
+  )
+
   useEffect(() => {
     setResult(null)
     setLessonVocab([])
     setLessonAudio(null)
+    setRestoredAnswers({})
+    setSessionNotice('')
+    sessionRevRef.current = null
     setShowHint(false)
     setShowScript(false)
     setStartedAt(Date.now())
@@ -829,7 +948,11 @@ export function LessonDetailPage() {
     load(false)
     loadLessonVocab()
     loadLessonAudio()
-  }, [load, loadLessonVocab, loadLessonAudio])
+    void loadLessonSession()
+    return () => {
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current)
+    }
+  }, [load, loadLessonVocab, loadLessonAudio, loadLessonSession])
 
   useEffect(() => {
     if (!writingDraftKey || typeof window === 'undefined') {
@@ -886,6 +1009,10 @@ export function LessonDetailPage() {
         idempotency_key: idempotencyKey,
       })
       setResult(res)
+      if (sessionBackupKey && typeof window !== 'undefined') {
+        try { window.localStorage.removeItem(sessionBackupKey) } catch { /* ignore */ }
+      }
+      setSessionNotice('')
       window.dispatchEvent(new Event('notifications-updated'))
       // Update progress & submission history locally without replacing active exercises while feedback is displayed
       setLesson(prev => {
@@ -1511,7 +1638,14 @@ export function LessonDetailPage() {
 
       {/* Graded Exercises */}
       <div>
-        <h2 className="mb-3 text-xl font-bold">Bài tập thực hành & Chấm điểm</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-bold">Bài tập thực hành & Chấm điểm</h2>
+          {sessionNotice && (
+            <span role="status" data-testid="lesson-session-notice" className="text-xs text-brand">
+              {sessionNotice}
+            </span>
+          )}
+        </div>
         <ExerciseRunner
           key={lesson.id}
           exercises={lesson.exercises}
@@ -1519,6 +1653,8 @@ export function LessonDetailPage() {
           busy={busy || retrying}
           result={result}
           onRetry={handleRetry}
+          initialAnswers={restoredAnswers}
+          onAnswersChange={persistDraftAnswers}
         />
       </div>
 

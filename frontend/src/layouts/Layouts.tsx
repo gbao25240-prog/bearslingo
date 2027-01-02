@@ -22,7 +22,7 @@ export function AppLayout() {
   const isStaff = !!user && ['admin', 'content_manager', 'moderator'].includes(user.role)
   const location = useLocation()
   const [unread, setUnread] = useState(0)
-  useStudyTimer(['/study', '/skills', '/placement'].includes(location.pathname) || location.pathname.startsWith('/curricula'))
+  useStudyTimer(['/study', '/review', '/skills', '/placement'].includes(location.pathname) || location.pathname.startsWith('/curricula'))
   useEffect(() => {
     let active = true
     const load = () => {
@@ -46,7 +46,7 @@ export function AppLayout() {
     return () => wide.removeEventListener('change', close)
   }, [])
   const groups = [
-    ['Học tập', [['dashboard','Trang chủ'],['curricula','Giáo trình'],['study','Học tập'],['skills','Kỹ năng'],['ai-tutor','AI Tutor']]],
+    ['Học tập', [['dashboard','Trang chủ'],['curricula','Giáo trình'],['review','Ôn tập'],['study','Từ vựng'],['skills','Kỹ năng'],['ai-tutor','AI Tutor']]],
     ['Lộ trình', [['recommendations','Gợi ý'],['placement','Xếp lớp'],['analytics','Phân tích'],['gamification','Thành tích']]],
     ['Tài khoản', [['notifications','Thông báo'],['profile','Hồ sơ'],['admin','Quản trị']]],
   ] as const

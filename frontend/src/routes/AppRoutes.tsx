@@ -8,6 +8,7 @@ import Landing from '../pages/Landing'
 import RequireAuth from './RequireAuth'
 
 const Dashboard = lazy(() => import('../pages/Dashboard'))
+const ReviewCenter = lazy(() => import('../pages/ReviewCenter'))
 const Study = lazy(() => import('../pages/Study'))
 const Skills = lazy(() => import('../pages/Skills'))
 const Placement = lazy(() => import('../pages/Placement'))
@@ -42,6 +43,7 @@ export default () => (
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route path="dashboard" element={<Dashboard />} />
+          <Route path="review" element={<ReviewCenter />} />
           <Route path="curricula" element={<CurriculaCatalogPage />} />
           <Route path="curricula/:slug" element={<CurriculumDetailPage />} />
           <Route path="curricula/lesson/:lessonId" element={<LessonDetailPage />} />
