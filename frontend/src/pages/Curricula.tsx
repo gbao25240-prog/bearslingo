@@ -1146,6 +1146,91 @@ export function LessonDetailPage() {
         )}
       </Card>
 
+      {/* Interactive Kana Chart (Japanese Foundations) */}
+      {content.kana_table && content.kana_table.length > 0 && (
+        <Card>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-xl font-bold">Bảng chữ Kana trong bài</h2>
+              <p className="text-xs text-muted">
+                Chạm từng ô để nghe phát âm chậm 0.75x (Web Speech TTS · ja-JP).
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-3">
+            {content.kana_table.map(row => (
+              <div key={row.row} className="rounded-xl border border-line bg-bg/40 p-3">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand">{row.row}</p>
+                <div className="flex flex-wrap gap-2">
+                  {row.chars.map(cell => {
+                    const spoken = cell.split(/\s+/)[0] || cell
+                    return (
+                      <button
+                        key={cell}
+                        type="button"
+                        lang="ja"
+                        onClick={() => speakText(spoken, 'ja', 0.75)}
+                        title={`Nghe phát âm ${spoken}`}
+                        className="ja-text min-h-11 rounded-xl border border-line bg-surface px-3 py-1.5 text-sm font-medium transition hover:border-brand hover:text-brand"
+                      >
+                        {cell}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Kanji Study Cards (Japanese N5–N4) */}
+      {content.kanji_list && content.kanji_list.length > 0 && (
+        <Card>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-xl font-bold">Chữ Hán (Kanji) trọng tâm</h2>
+              <p className="text-xs text-muted">
+                Học mặt chữ theo âm On/Kun và từ ghép thực tế (chạm ví dụ để nghe phát âm).
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {content.kanji_list.map(item => (
+              <div key={item.char} className="grid gap-2 rounded-xl border border-line bg-bg/40 p-3.5 text-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <span lang="ja" className="ja-text text-xl font-bold tracking-wide text-brand">{item.char}</span>
+                  <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">{item.meaning}</span>
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                  {item.on && <span><strong>On:</strong> <span lang="ja" className="ja-text">{item.on}</span></span>}
+                  {item.kun && <span><strong>Kun:</strong> <span lang="ja" className="ja-text">{item.kun}</span></span>}
+                </div>
+                {item.examples && item.examples.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {item.examples.map(ex => {
+                      const spoken = ex.split('(')[0]?.trim() || ex
+                      return (
+                        <button
+                          key={ex}
+                          type="button"
+                          lang="ja"
+                          onClick={() => speakText(spoken, 'ja', 0.85)}
+                          className="ja-text rounded-lg border border-line bg-surface px-2 py-1 text-xs transition hover:border-brand"
+                        >
+                          🔊 {ex}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+                {item.note && <p className="text-xs text-muted">{item.note}</p>}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
       {/* Unified Canonical Vocabulary Flashcards & SRS (Part 25B) */}
       {vocabLoading ? (
         <Card>
@@ -1413,8 +1498,34 @@ export function LessonDetailPage() {
       {/* Speaking */}
       {content.speaking && (
         <Card>
-          <h2 className="mb-1 text-xl font-bold">Luyện nói: {content.speaking.topic}</h2>
+          <h2 className="mb-1 text-xl font-bold">
+            Luyện nói{content.speaking.topic ? `: ${content.speaking.topic}` : ''}
+          </h2>
           {speakingScenario && <p className="mb-3 text-sm text-muted">{speakingScenario}</p>}
+          {content.speaking.prompt && <p className="mb-3 text-sm leading-relaxed">{content.speaking.prompt}</p>}
+          {content.speaking.model_response && (
+            <div className="mb-3 rounded-xl border border-brand/20 bg-brand/5 p-3 text-sm">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-brand">Mẫu câu trả lời tham khảo</p>
+                <button
+                  type="button"
+                  onClick={() => speakText(content.speaking?.model_response || '', langCode, 0.85)}
+                  className="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-medium hover:border-brand"
+                >
+                  🔊 Nghe mẫu (TTS)
+                </button>
+              </div>
+              <p lang={langCode} className={langCode === 'ja' ? 'ja-text' : ''}>{content.speaking.model_response}</p>
+            </div>
+          )}
+          {content.speaking.pronunciation_tips && content.speaking.pronunciation_tips.length > 0 && (
+            <div className="mb-3 rounded-xl border border-line bg-surface p-3 text-xs text-muted">
+              <p className="mb-1 font-semibold uppercase tracking-wide text-ink">Lưu ý phát âm & ngữ điệu</p>
+              <ul className="list-disc space-y-0.5 pl-4">
+                {content.speaking.pronunciation_tips.map(t => <li key={t}>{t}</li>)}
+              </ul>
+            </div>
+          )}
           {speakingPhrases.length > 0 && (
             <div className="mb-3 rounded-xl border border-line bg-surface p-3 text-sm">
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-brand">Mẫu câu hữu ích</p>

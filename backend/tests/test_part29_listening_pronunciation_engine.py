@@ -72,8 +72,8 @@ def test_part29_pack_validation_all_7_languages_41_levels():
     report = validate_part29_packs()
     assert report["valid"] is True
     assert report["errors"] == []
-    assert report["listening_activities"] == 41
-    assert report["pronunciation_items"] == 41
+    assert report["listening_activities"] == 47
+    assert report["pronunciation_items"] == 47
     assert report["listening_levels_covered"] == 41
     assert report["pronunciation_levels_covered"] == 41
     assert report["listening_questions"] >= 82
@@ -97,9 +97,9 @@ def test_part29_alembic_upgrade_downgrade_guard_and_idempotent_seed(monkeypatch)
         assert run2["listening_activities_created"] == 0
         assert run2["pronunciation_items_created"] == 0
 
-        assert db.scalar(select(func.count(AudioAsset.id))) == 82
-        assert db.scalar(select(func.count(ListeningActivity.id))) == 41
-        assert db.scalar(select(func.count(PronunciationItem.id))) == 41
+        assert db.scalar(select(func.count(AudioAsset.id))) == 94
+        assert db.scalar(select(func.count(ListeningActivity.id))) == 47
+        assert db.scalar(select(func.count(PronunciationItem.id))) == 47
         # Every seeded item must honestly mark source_type='browser_tts' and audio_url=None (no fake native audio)
         fake_native = db.scalar(
             select(func.count(AudioAsset.id)).where(

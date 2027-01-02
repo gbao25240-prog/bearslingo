@@ -135,7 +135,7 @@ def test_part20_idempotent_reseed_preserves_legacy_b1_b2_ids_and_user_progress()
             db.scalar(select(func.count(CurriculumLesson.id))),
             db.scalar(select(func.count(CurriculumExercise.id))),
         )
-        assert counts_after == counts_before == (7, 41, 41, 106, 136, 378, 1655)
+        assert counts_after == counts_before == (7, 41, 41, 111, 147, 453, 2066)
 
         legacy_after = {
             row.slug: row.id

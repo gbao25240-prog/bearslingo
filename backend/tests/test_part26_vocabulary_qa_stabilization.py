@@ -215,8 +215,9 @@ def test_japanese_metadata_kana_vs_romaji_and_like_escape_and_pagination():
             select(VocabularyEntry).where(VocabularyEntry.language_code == "ja", VocabularyEntry.word == "わたし")
         )
         assert ja_watashi is not None
-        assert "kana" not in (ja_watashi.language_metadata or {})
-        assert (ja_watashi.language_metadata or {}).get("romaji") == "watashi"
+        meta_w = ja_watashi.language_metadata or {}
+        assert meta_w.get("kana") == "わたし"
+        assert meta_w.get("romaji") == "watashi"
 
     _, client = _create_user_client("multi_pag@example.com")
 

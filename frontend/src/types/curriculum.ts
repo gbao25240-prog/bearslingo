@@ -134,6 +134,18 @@ export interface LessonDetail {
   content: {
     learning_objectives?: string[]
     introduction?: string
+    kana_table?: Array<{
+      row: string
+      chars: string[]
+    }>
+    kanji_list?: Array<{
+      char: string
+      meaning: string
+      on?: string
+      kun?: string
+      examples?: string[]
+      note?: string
+    }>
     vocabulary?: Array<{
       word: string
       reading?: string
@@ -188,7 +200,10 @@ export interface LessonDetail {
       listening_strategy?: string
     }
     speaking?: {
-      topic: string
+      topic?: string
+      prompt?: string
+      model_response?: string
+      pronunciation_tips?: string[]
       scenario?: string
       situation?: string
       objective?: string

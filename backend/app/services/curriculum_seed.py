@@ -1453,11 +1453,13 @@ def _backfill_part17_quality_and_assessments(db: Session, commit: bool = True) -
     from app.services.curriculum_packs.part19_en_master import PART19_EN_MASTER_CURRICULA
     from app.services.curriculum_packs.part20_en_b1_b2 import PART20_EN_B1_B2_MASTER_CURRICULA
     from app.services.curriculum_packs.part21_en_c1_c2 import PART21_EN_C1_C2_MASTER_CURRICULA
+    from app.services.curriculum_packs.part32_ja_master import PART32_JA_MASTER_CURRICULA
 
     master_slugs = (
         set(PART19_EN_MASTER_CURRICULA)
         | set(PART20_EN_B1_B2_MASTER_CURRICULA)
         | set(PART21_EN_C1_C2_MASTER_CURRICULA)
+        | set(PART32_JA_MASTER_CURRICULA)
     )
     fixed = {"lessons_checked": 0, "exercises": 0}
 
@@ -1538,11 +1540,15 @@ def sync_part16_group_expansions(db: Session, commit: bool = True) -> dict[str, 
     if commit:
         _acquire_seed_xact_lock(db)
     from app.services.curriculum_packs.part16_groups import ALL_PART16_GROUP_EXPANSIONS
+    from app.services.curriculum_packs.part32_ja_master import PART32_JA_MASTER_CURRICULA
 
+    part32_master_slugs = set(PART32_JA_MASTER_CURRICULA)
     ts = now()
     created = {"modules": 0, "units": 0, "lessons": 0, "exercises": 0}
 
     for slug, spec in ALL_PART16_GROUP_EXPANSIONS.items():
+        if slug in part32_master_slugs:
+            continue
         curr = db.scalar(select(Curriculum).where(Curriculum.slug == slug))
         if curr is None:
             continue
@@ -1782,11 +1788,13 @@ def sync_part19_en_master_curricula(db: Session, commit: bool = True) -> dict[st
     from app.services.curriculum_packs.part19_en_master import PART19_EN_MASTER_CURRICULA
     from app.services.curriculum_packs.part20_en_b1_b2 import PART20_EN_B1_B2_MASTER_CURRICULA
     from app.services.curriculum_packs.part21_en_c1_c2 import PART21_EN_C1_C2_MASTER_CURRICULA
+    from app.services.curriculum_packs.part32_ja_master import PART32_JA_MASTER_CURRICULA
 
     all_master_curricula = {
         **PART19_EN_MASTER_CURRICULA,
         **PART20_EN_B1_B2_MASTER_CURRICULA,
         **PART21_EN_C1_C2_MASTER_CURRICULA,
+        **PART32_JA_MASTER_CURRICULA,
     }
 
     ts = now()
@@ -1797,12 +1805,19 @@ def sync_part19_en_master_curricula(db: Session, commit: bool = True) -> dict[st
         if curr is None:
             continue
 
-        if curr_slug in PART21_EN_C1_C2_MASTER_CURRICULA:
+        if curr_slug in PART32_JA_MASTER_CURRICULA:
+            part_label = "Part 32"
+        elif curr_slug in PART21_EN_C1_C2_MASTER_CURRICULA:
             part_label = "Part 21"
         elif curr_slug in PART20_EN_B1_B2_MASTER_CURRICULA:
             part_label = "Part 20"
         else:
             part_label = "Part 19"
+        lesson_total = sum(
+            len(u.get("lessons", []))
+            for m in spec.get("modules", [])
+            for u in m.get("units", [])
+        )
         curr.title = spec["title"]
         curr.description = spec["description"]
         curr.learning_goals = spec["learning_goals"]
@@ -1810,7 +1825,7 @@ def sync_part19_en_master_curricula(db: Session, commit: bool = True) -> dict[st
         curr.prerequisites = spec["prerequisites"]
         curr.status = "published"
         curr.quality_checked = True
-        curr.quality_notes = f"Validated by {part_label} Master Curriculum quality gate (50 full lessons, 4 skills)."
+        curr.quality_notes = f"Validated by {part_label} Master Curriculum quality gate ({lesson_total} full lessons, 4 skills)."
         curr.updated_at = ts
 
         existing_mods = list(
@@ -1995,7 +2010,7 @@ def seed_if_empty(db: Session) -> None:
     """Fast check used on startup so already-seeded databases cost a single COUNT(*)."""
     curr_count = db.scalar(select(func.count(Curriculum.id))) or 0
     lesson_count = db.scalar(select(func.count(CurriculumLesson.id))) or 0
-    if curr_count < 41 or lesson_count < 378:
+    if curr_count < 41 or lesson_count < 453:
         ensure_curriculum_seeded(db)
         return
     from sqlalchemy import inspect as sa_inspect
@@ -2005,5 +2020,5 @@ def seed_if_empty(db: Session) -> None:
     bind = db.get_bind()
     if bind is not None and sa_inspect(bind).has_table("listening_activities"):
         listening_count = db.scalar(select(func.count(ListeningActivity.id))) or 0
-        if listening_count < 41:
+        if listening_count < 47:
             sync_part29_listening_and_pronunciation(db, commit=True)

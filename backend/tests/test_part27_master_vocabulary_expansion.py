@@ -77,8 +77,8 @@ def test_part27_seed_enriches_all_184_en_repairs_ja_and_expands_6_languages_idem
 
         assert db_report["valid"] is True, f"DB validation errors: {db_report['errors']}"
         assert db_report["warnings"] == [], f"Unexpected warnings: {db_report['warnings']}"
-        assert db_report["total_entries"] == 1438
-        assert db_report["total_lesson_links"] == 724
+        assert db_report["total_entries"] == 1843
+        assert db_report["total_lesson_links"] == 1151
         assert db_report["missing_counts"] == {}
         assert db_report["bad_ja_kana"] == 0
         assert db_report["duplicate_canonical_keys"] == 0
@@ -91,7 +91,7 @@ def test_part27_seed_enriches_all_184_en_repairs_ja_and_expands_6_languages_idem
             "en": 537,
             "es": 149,
             "fr": 148,
-            "ja": 136,
+            "ja": 541,
             "ko": 153,
             "zh": 165,
         }
